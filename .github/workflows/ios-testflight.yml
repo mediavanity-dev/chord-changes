@@ -8,6 +8,7 @@
 #   ASC_ISSUER_ID          App Store Connect API issuer ID
 #   ASC_KEY_P8             Full contents of the AuthKey_XXXX.p8 file
 name: iOS → TestFlight
+# Build number = run number.
 
 on:
   workflow_dispatch:
