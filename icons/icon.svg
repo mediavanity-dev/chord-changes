@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" rx="220" fill="#9a4a26"/>
+  <g fill="#f7f1e6">
+    <text x="290" y="740" font-family="Georgia, 'Times New Roman', serif" font-size="440" text-anchor="middle">V</text>
+    <text x="770" y="740" font-family="Georgia, 'Times New Roman', serif" font-size="440" text-anchor="middle">I</text>
+  </g>
+  <path d="M290 330 C 400 150, 650 150, 750 310" fill="none" stroke="#f7f1e6" stroke-width="44" stroke-linecap="round"/>
+  <path d="M685 300 L 755 335 L 775 255" fill="none" stroke="#f7f1e6" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
