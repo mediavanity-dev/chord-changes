@@ -33,6 +33,7 @@ class AppViewController: CAPBridgeViewController {
     }
 
     override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(AppPlugin())
         view.backgroundColor = AppViewController.pageBackground
         webView?.isOpaque = false
         webView?.backgroundColor = AppViewController.pageBackground

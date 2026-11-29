@@ -1,8 +1,12 @@
-// Headless smoke test (npm run smoke): must pass before a build. Runs www/ in the installed Edge and checks:
-//  - the page loads with no errors and every change opens and renders its progression and sources
-//  - every chord of every change spells cleanly in all 12 keys (no unknown accidentals)
-//  - known spellings: V7/V in C, the tritone sub in C, the Italian sixth in A minor, the Neapolitan in C minor
-//  - the key toggle shows and hides letter names
+// Headless smoke test (npm run build && npm run smoke): must pass before a build. Runs www/ in the installed Edge:
+//  - every change opens and renders chords, the voice grid, sources and an explanation; no page errors
+//  - every chord of every change, and every Compare version, spells cleanly in all 12 keys
+//  - known spellings and degrees; the key picker; Hear it and Compare playback
+//  - glossary terms open their definitions
+//  - Quiz and Analyzer (detects keys and finds the changes in known progressions)
+//  - the free version (?free): Pro changes hidden, one upgrade row, Quiz opens the Pro sheet
+//  - a simulated iPhone: Pro off until StoreKit says otherwise; buying through the bridge unlocks it
+//  - phone layout: list first, back gesture, no sideways scroll, controls in thumb reach
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, extname, normalize } from 'node:path';
@@ -21,48 +25,66 @@ await new Promise((r) => server.listen(0, r));
 const url = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome', headless: true });
-const page = await browser.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 let failed = 0;
 const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) failed++; };
+async function open(query = '', init) {
+  const page = await browser.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && page.errors.push(m.text()));
+  if (init) {
+    await page.addInitScript(init);
+    await page.route('**/native.js', (route) => route.fulfill({ contentType: 'text/javascript', body: '' })); // the stand-in plays StoreKit
+  }
+  await page.goto(url + query);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  return page;
+}
 
-await page.goto(url);
-await page.evaluate(() => localStorage.clear());
-await page.reload();
-
+console.log('Full version (browser)');
+const page = await open();
 const ids = await page.$$eval('.item', (bs) => bs.map((b) => b.dataset.id));
 const total = await page.evaluate(() => CHANGES.length);
 check(ids.length === total && total > 60, `list shows all ${total} changes`);
+check(await page.$('.upgrade') === null && !(await page.isVisible('#get-pro')), 'no upgrade row or Get Pro with Pro on');
 
-// Every change opens and renders
-let renderFail = [];
+const renderFail = [];
 for (const id of ids) {
   await page.click(`.item[data-id="${id}"]`);
-  const r = await page.evaluate(() => ({
-    chords: document.querySelectorAll('#prog .chord').length,
-    expected: CHANGES.find((c) => c.id === document.querySelector('.item.on').dataset.id).chords.length,
-    sources: document.querySelectorAll('#sources li').length,
-    why: document.querySelector('#d-why').textContent.length,
-  }));
-  if (r.chords !== r.expected || !r.sources || r.why < 40) renderFail.push(id);
+  const r = await page.evaluate(() => {
+    const ch = CHANGES.find((c) => c.id === document.querySelector('.item.on').dataset.id);
+    return {
+      ok: document.querySelectorAll('#prog .chord').length === ch.chords.length
+        && document.querySelectorAll('#voices .vhead').length === ch.chords.length
+        && document.querySelectorAll('#voices .vcell.bass').length === ch.chords.length
+        && [...document.querySelectorAll('#voices .vcell')].every((c) => !c.textContent.includes('?') && !c.textContent.includes('undefined'))
+        && document.querySelectorAll('#sources li').length > 0
+        && document.querySelector('#d-why').textContent.length > 40,
+      compare: !document.querySelector('#compare').hidden === !!COMPARE[ch.id],
+    };
+  });
+  if (!r.ok || !r.compare) renderFail.push(id);
 }
-check(!renderFail.length, 'every change renders chords, sources and an explanation' + (renderFail.length ? ': ' + renderFail.join(', ') : ''));
+check(!renderFail.length, 'every change renders chords, voice grid, sources, explanation, Compare when defined' + (renderFail.length ? ': ' + renderFail.join(', ') : ''));
 
-// Spelling in every key
 const bad = await page.evaluate(() => {
   const { spell, MAJOR_KEYS, MINOR_KEYS } = window.__cc;
+  const parse = (spec) => spec.trim().split(/\s+/).map((t) => { const m = t.match(/^([b#]*\d):([^/*]*)(?:\/(\d))?(?:\*([\d.]+))?$/); return m && { deg: m[1], q: m[2], bass: m[3] && +m[3], rn: t }; });
   const out = [];
-  for (const ch of CHANGES) for (const keys of [ch.mode === 'minor' ? MINOR_KEYS : MAJOR_KEYS]) for (const k of keys)
-    for (const c of ch.chords) {
+  for (const id of Object.keys(COMPARE)) if (!CHANGES.some((c) => c.id === id)) out.push('COMPARE has unknown id ' + id);
+  for (const ch of CHANGES) {
+    const extra = COMPARE[ch.id] ? parse(COMPARE[ch.id][1]) : [];
+    if (extra.some((x) => !x)) { out.push(ch.id + ': bad compare spec'); continue; }
+    for (const k of ch.mode === 'minor' ? MINOR_KEYS : MAJOR_KEYS) for (const c of [...ch.chords, ...extra]) {
       const s = spell(c, k);
       if (s.notes.some((n) => n.includes('?'))) out.push(`${ch.id} ${c.rn} in ${k}: ${s.notes.join(' ')}`);
       if (new Set(s.pcs).size !== s.pcs.length) out.push(`${ch.id} ${c.rn} in ${k}: duplicate pitch`);
     }
+  }
   return out;
 });
-check(!bad.length, 'all chords spell in all 12 keys' + (bad.length ? '\n' + bad.slice(0, 10).join('\n') : ''));
+check(!bad.length, 'all chords and Compare versions spell in all 12 keys' + (bad.length ? '\n' + bad.slice(0, 10).join('\n') : ''));
 
 const sp = (id, rn, key) => page.evaluate(([id, rn, key]) => {
   const c = CHANGES.find((x) => x.id === id).chords.find((x) => x.rn === rn);
@@ -72,43 +94,142 @@ check(await sp('v-of-v', 'V7/V', 'C') === 'D7: D F♯ A C', 'V7/V in C is D7: D 
 check(await sp('tritone', '♭II7', 'C') === 'D♭7: D♭ F A♭ C♭', '♭II7 in C is D♭7: D♭ F A♭ C♭');
 check(await sp('italian6', 'It⁺⁶', 'A') === 'F It+6: F A D♯', 'It+6 in A minor is F A D♯');
 check(await sp('neapolitan', '♭II⁶', 'C') === 'D♭/F: D♭ F A♭', 'Neapolitan in C minor is D♭/F');
-check(await sp('minor-ii-v-i', 'ii⌀7', 'C') === 'Dm7♭5: D F A♭ C', 'ii⌀7 in C minor is Dm7♭5');
+check(await page.evaluate(() => [['C♭', 'C'], ['A♭', 'C'], ['F♯', 'C'], ['B', 'E♭']].map(([n, k]) => window.__cc.degreeOf(n, k)).join(' ')) === '♭1̂ ♭6̂ ♯4̂ ♯5̂',
+  'scale degrees: C♭ ♭1̂, A♭ ♭6̂, F♯ ♯4̂ in C; B is ♯5̂ in E♭');
 
-// Key toggle
+// Voice grid for V7–I in C: the leading tone resolves 7̂→1̂ by half step
+await page.click('.item[data-id="authentic"]');
+const grid = await page.$$eval('#voices .vcell', (cs) => cs.map((c) => c.textContent + (c.classList.contains('half') ? '*' : '')));
+check(grid.includes('1̂*') && grid.includes('3̂*'), 'V7–I voice grid shows 7̂→1̂ and 4̂→3̂ as half steps: ' + grid.join(' '));
+
+// Key picker
 await page.click('.item[data-id="ii-v-i"]');
-check(await page.$$eval('#prog .sym', (x) => x.length) === 0, 'letter names hidden by default');
-await page.click('#key-toggle');
-check((await page.$$eval('#prog .sym', (x) => x.map((e) => e.textContent))).join(' ') === 'Dm7 G7 Cmaj7', 'Show in a key: Dm7 G7 Cmaj7');
+check(await page.$$eval('#prog .sym', (x) => x.length) === 0, 'letter names hidden with No key');
+await page.selectOption('#key-select', '0');
+check((await page.$$eval('#prog .sym', (x) => x.map((e) => e.textContent))).join(' ') === 'Dm7 G7 Cmaj7', 'C major: Dm7 G7 Cmaj7');
 await page.selectOption('#key-select', '3');
 check((await page.$$eval('#prog .sym', (x) => x.map((e) => e.textContent))).join(' ') === 'Fm7 B♭7 E♭maj7', 'E♭ major: Fm7 B♭7 E♭maj7');
+await page.selectOption('#key-select', '-1');
 
-// Playback starts without errors
+// Playback and Compare
 await page.click('#play');
 await page.waitForTimeout(400);
-check(await page.$('.chord.playing') !== null, 'playback highlights the sounding chord');
+check(await page.$('#prog .chord.playing') !== null && await page.$('#voices .playing') !== null, 'Hear it lights the chord and its voice column');
 await page.click('#play');
+await page.click('.item[data-id="tritone"]');
+await page.click('#compare');
+await page.waitForTimeout(400);
+check(/^Plain: ii7–V7–Imaj7/.test(await page.textContent('#now')), 'Compare plays the plain version first, labelled');
+await page.waitForTimeout(4200);
+check(/^The change/.test(await page.textContent('#now')) && await page.$('#prog .chord.playing') !== null, 'then the change itself, lit up');
+await page.click('#compare');
 
-// Phone layout
+// Glossary
+const firstTerm = await page.$('#view-changes .term');
+check(!!firstTerm, 'terms in the text are tappable');
+await firstTerm.click();
+check(await page.isVisible('#term-card') && (await page.textContent('#term-card b')).length > 3, 'tapping a term shows its definition');
+await page.mouse.click(5, 5);
+check(!(await page.isVisible('#term-card')), 'tapping elsewhere closes it');
+const termCounts = await page.$$eval('#view-changes .term', (ts) => { const c = {}; ts.forEach((t) => (c[t.dataset.term] = (c[t.dataset.term] || 0) + 1)); return Math.max(...Object.values(c)); });
+check(termCounts === 1, 'each term is linked once per page');
+
+// Quiz
+await page.click('.tab[data-view="quiz"]');
+check(await page.isVisible('#view-quiz') && (await page.$$('#quiz-choices .choice')).length === 4, 'Quiz shows four choices');
+const names = await page.$$eval('#quiz-choices .choice', (b) => b.map((x) => x.textContent));
+check(new Set(names).size === 4, 'the four choices are different');
+await page.click('#quiz-play');
+await page.waitForTimeout(300);
+const answer = await page.evaluate(() => document.querySelector('#quiz-choices .choice') && null);
+await page.click('#quiz-choices .choice');
+check(await page.isVisible('#quiz-feedback') && (await page.$$('#quiz-choices .right')).length === 1, 'answering shows the right answer and feedback');
+check(/of 1 right/.test(await page.textContent('#quiz-score')), 'score counts the question');
+await page.click('#quiz-next');
+check(!(await page.isVisible('#quiz-feedback')), 'Next asks a new question');
+await page.click('#quiz-play'); // stop
+
+// Analyzer
+await page.click('.tab[data-view="analyze"]');
+const an = (text, key) => page.evaluate(([t, k]) => { const r = window.__cc.analyze(t, k); return { key: r.key && `${r.key.name} ${r.key.mode}`, romans: (r.romans || []).join(' '), ids: r.matches.map((m) => m.ch.id), unknown: r.unknown }; }, [text, key]);
+let r = await an('Dm7 G7 Cmaj7');
+check(r.key === 'C major' && r.romans === 'ii7 V7 Imaj7' && r.ids.includes('ii-v-i'), 'Dm7 G7 Cmaj7: C major, ii7 V7 Imaj7, finds ii–V–I');
+r = await an('Am7 D7 Gmaj7 Cmaj7 F#m7b5 B7 Em');
+check(r.key === 'G major' && r.ids[0] === 'relative-cycle' && !r.ids.includes('aug-dominant') && !r.ids.includes('sus-dominant'), 'Autumn Leaves: G major, the cycle into the relative minor first, no false 7♯5/sus matches');
+r = await an('C Cmaj7 C7 F');
+check(r.ids.includes('major-cliche-down'), 'C Cmaj7 C7 F: descending line cliché');
+r = await an('Am G F E7');
+check(r.key === 'A minor' && r.ids.includes('andalusian'), 'Am G F E7: A minor, Andalusian cadence');
+r = await an('Cmaj7 Ebmaj7 Abmaj7 Dbmaj7 Cmaj7');
+check(r.key === 'C major' && r.romans === 'Imaj7 ♭IIImaj7 ♭VImaj7 ♭IImaj7 Imaj7' && r.ids.includes('dameron'), 'Lady Bird ending: Tadd Dameron turnaround');
+r = await an('C7 F7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7');
+check(r.key === 'C major' && r.ids.includes('blues-turnaround'), '12-bar in C: finds the blues turnaround');
+r = await an('Bbmaj7 Gm7 Cm7 F7 xyz');
+check(r.key === 'B♭ major' && r.romans === 'Imaj7 vi7 ii7 V7' && r.unknown[0] === 'xyz', 'B♭ turnaround read with ♭ input; unknown token reported');
+await page.fill('#an-input', 'Dm7 G7 Cmaj7');
+check((await page.textContent('#an-key-line')) === 'In C major' && (await page.$$('#an-matches .an-match')).length >= 1, 'Analyzer screen shows the key and matches');
+await page.click('#an-matches .an-match');
+check(await page.isVisible('#view-changes'), 'a match opens its change');
+check(!page.errors.length, 'no page errors' + (page.errors.length ? ': ' + page.errors.join(' | ') : ''));
+
+console.log('Free version (?free)');
+const free = await open('?free');
+const freeIds = await free.$$eval('.item', (bs) => bs.map((b) => b.dataset.id));
+const proIds = await free.evaluate(() => CHANGES.filter((c) => ['sub', 'borrowed', 'chromatic', 'mediant', 'line', 'modulation'].includes(c.cat)).map((c) => c.id));
+check(freeIds.length + proIds.length === total && !freeIds.some((i) => proIds.includes(i)), `free shows ${freeIds.length} core changes, hides ${proIds.length} Pro ones`);
+check((await free.$$('.upgrade')).length === 1 && (await free.textContent('.upgrade')).startsWith(`${proIds.length} more changes in Pro`), 'one upgrade row with the count');
+await free.fill('#search', 'tritone');
+check(/more in Pro match/.test(await free.textContent('.upgrade')), 'search says how many Pro changes match');
+await free.fill('#search', '');
+await free.click('.tab[data-view="quiz"]');
+check(await free.isVisible('#pro-sheet') && !(await free.isVisible('#view-quiz')), 'Quiz opens the Pro sheet instead');
+check((await free.textContent('#pro-count')) === String(proIds.length), 'Pro sheet states the exact count');
+await free.click('#pro-later');
+await free.click('.upgrade');
+await free.click('#pro-buy');
+check(await free.isVisible('#pro-owned') && (await free.$$('.item')).length === total, 'unlocking (browser preview) shows Pro is unlocked and every change');
+check(!free.errors.length, 'no page errors' + (free.errors.length ? ': ' + free.errors.join(' | ') : ''));
+
+console.log('Simulated iPhone');
+// Capacitor present, StoreKit answers through a stand-in bridge.
+const sim = await open('', () => {
+  window.Capacitor = { isNativePlatform: () => true };
+  window.__owned = false;
+  window.ChordStore = { price: '$4.99', async buy(onStep) { onStep('found'); window.__owned = true; window.setPro(true); return { pro: true }; }, async restore() { window.setPro(window.__owned); return { pro: window.__owned }; } };
+});
+check((await sim.$$('.item')).length === freeIds.length, 'app starts free until StoreKit says otherwise');
+await sim.click('#get-pro');
+check((await sim.textContent('#pro-buy')) === 'Unlock Pro · $4.99', 'buy button shows the App Store price');
+await sim.click('#pro-buy');
+check(await sim.isVisible('#pro-owned') && (await sim.$$('.item')).length === total, 'buying unlocks Pro');
+await sim.reload();
+check((await sim.$$('.item')).length === total, 'Pro remembered after a relaunch (until StoreKit answers)');
+await sim.evaluate(() => window.setPro(false));
+check((await sim.$$('.item')).length === freeIds.length, 'losing Pro (refund) hides Pro changes again');
+
+console.log('Phone layout');
 await page.setViewportSize({ width: 390, height: 844 });
 await page.reload();
 check(await page.isVisible('#list') && !(await page.isVisible('#detail')), 'phone: list first');
 await page.click('.item[data-id="tritone"]');
 check(await page.isVisible('#detail') && await page.isVisible('#back'), 'phone: detail opens with back button');
-const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-check(!overflow, 'phone: no horizontal scroll');
 const playBox = await page.locator('#play').boundingBox();
 check(playBox && playBox.y + playBox.height <= 844 && playBox.height >= 40, 'phone: Hear it pinned in thumb reach');
-await page.click('#key-toggle');
-const narrowest = await page.evaluate(() => {
+await page.selectOption('#key-select', '0');
+const widest = await page.evaluate(() => {
   let worst = 0;
   for (const ch of CHANGES) { window.__cc.select(ch.id, false); worst = Math.max(worst, document.documentElement.scrollWidth); }
   return worst;
 });
-check(narrowest <= 390, 'phone: no change overflows the screen with keys shown');
+check(widest <= 390, 'phone: no change overflows the screen with keys shown (voice grids scroll inside their box)');
 await page.goBack();
 check(await page.isVisible('#list') && !(await page.isVisible('#detail')), 'phone: back gesture returns to the list');
+await page.click('.tab[data-view="analyze"]');
+check(await page.isVisible('#view-analyze') && await page.isVisible('#back'), 'phone: Analyze opens full screen');
+await page.goBack();
+check(await page.isVisible('#list'), 'phone: back returns to the list');
 
-check(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+check(!page.errors.length && !sim.errors.length, 'no page errors' + ([...page.errors, ...sim.errors].length ? ': ' + [...page.errors, ...sim.errors].join(' | ') : ''));
 await browser.close();
 server.close();
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');

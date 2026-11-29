@@ -1,7 +1,8 @@
 // One-time edits to the Capacitor iOS template that patch-capacitor-ios.cjs does not cover. Safe to run again.
 //  - the audio session plays through the ring/silent switch ("Hear it" is the point of a music app)
 //    and mixes with other apps' audio rather than stopping it
-//  - the web view's controller: no zoom, only vertical scrolling, background matched to the page
+//  - the web view's controller: registers AppPlugin (Pro purchase), no zoom, only vertical scrolling,
+//    background matched to the page
 // iPhone and iPad, all orientations (the template's defaults) are kept.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -28,6 +29,9 @@ edit('AppDelegate.swift', (s) => {
 });
 
 edit('SceneDelegate.swift', (s) => {
+  if (s.includes('AppViewController') && !s.includes('registerPluginInstance')) {
+    return s.replace('    override func capacitorDidLoad() {\n', '    override func capacitorDidLoad() {\n        bridge?.registerPluginInstance(AppPlugin())\n');
+  }
   if (s.includes('AppViewController')) return s;
   must(s, 'window?.rootViewController = CAPBridgeViewController()', 'SceneDelegate.swift');
   return s.replace('window?.rootViewController = CAPBridgeViewController()', 'window?.rootViewController = AppViewController()') + `
@@ -41,6 +45,7 @@ class AppViewController: CAPBridgeViewController {
     }
 
     override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(AppPlugin())
         view.backgroundColor = AppViewController.pageBackground
         webView?.isOpaque = false
         webView?.backgroundColor = AppViewController.pageBackground
@@ -53,4 +58,4 @@ class AppViewController: CAPBridgeViewController {
 }
 `;
 });
-console.log('iOS project set up: audio session, AppViewController');
+console.log('iOS project set up: audio session, AppViewController with AppPlugin');

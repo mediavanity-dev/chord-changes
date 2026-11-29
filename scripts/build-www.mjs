@@ -1,8 +1,8 @@
 // Builds www/, the copy of the app that Capacitor bundles into the iOS app.
-//  - Copies src/ as it is (there is no bundler; the app needs no native plugin).
+//  - Copies src/ as it is (there is no bundler) and vendors @capacitor/core for native.js.
 //  - Fails if anything remote or any analytics slipped in: the app makes no network requests,
 //    which keeps the App Store privacy label at "Data Not Collected".
-import { cpSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,6 +12,9 @@ const out = join(root, 'www');
 
 rmSync(out, { recursive: true, force: true });
 cpSync(src, out, { recursive: true });
+// native.js reaches the app's plugin through @capacitor/core, vendored because there is no bundler
+mkdirSync(join(out, 'vendor'), { recursive: true });
+copyFileSync(join(root, 'node_modules', '@capacitor', 'core', 'dist', 'index.js'), join(out, 'vendor', 'capacitor-core.js'));
 
 const html = readFileSync(join(src, 'index.html'), 'utf8');
 if (!/user-scalable=no/.test(html)) throw new Error('index.html: the viewport must turn off zoom in the app');

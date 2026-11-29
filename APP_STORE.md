@@ -13,11 +13,20 @@ Same pipeline as the other apps in `../` (see `../CLAUDE.md`).
 | Devices | iPhone and iPad, iOS 16 or later |
 | Code repo | `mediavanity-dev/chord-changes` (private) |
 | Privacy | No account, no network requests at all (CSP `connect-src 'none'`), "Data Not Collected" |
-| Business model | Not decided yet (free for now; no in-app purchase) |
+| Pro product (permanent) | `com.mediavanity.chordchanges.pro`, non-consumable, $4.99, Family Sharing on (permanent), created 2026-11-28 |
+| Free | 44 core changes (cadences, dominant motion, turnarounds, blues, modal & pop), each page complete: Hear it, Compare, voice-leading grid, term definitions, all keys |
+| Pro | 27 more changes (substitutions, borrowed, chromatic pre-dominants, mediants, line clichés, modulations), Quiz, Analyzer |
 
 ## Layout
 
-    src/                      the web app (no bundler): index.html, changes.js (the catalogue), app.js (UI, spelling, audio)
+    src/                      the web app (no bundler)
+    src/changes.js            the catalogue (71 changes); PRO_CATEGORIES in app.js decides which are Pro
+    src/compare.js            the plain version each change is compared with
+    src/glossary.js           the tap-to-explain terms
+    src/app.js                UI, spelling, voice leading, audio, Quiz, Analyzer, Pro gating (window.setPro)
+    src/boot.js, native.js    iPhone only: loads the StoreKit bridge (window.ChordStore)
+    ios/App/App/AppPlugin.swift   the app's own plugin (JS name ChordChanges): proStatus, buyPro, restorePro
+    scripts/review-shot.mjs   the in-app purchase review screenshot -> fastlane/review/pro-review.png
     scripts/build-www.mjs     src/ -> www/ (refuses anything remote or any network call)
     scripts/smoke.mjs         headless check of www/: every change renders, spelling in all keys, phone layout
     scripts/setup-ios.mjs     one-time template edits: audio plays with the silent switch on, page-coloured web view, no zoom
@@ -25,7 +34,9 @@ Same pipeline as the other apps in `../` (see `../CLAUDE.md`).
     scripts/make-icons.mjs    icon and launch images from icons/icon.svg
     .github/workflows/ios-testflight.yml   build, sign, upload to TestFlight
 
-There is no native record: the app only remembers the last change and key, in web storage, which is fine to lose.
+There is no native record: the app only remembers the last change, key and cached Pro state in web storage, which is
+fine to lose (StoreKit restores Pro by itself). In a browser everything is unlocked; `?free` previews the free version.
+Pro items are hidden in free, with one upgrade row at the end of the list; Quiz and Analyze tabs open the Pro sheet.
 
 ## Everyday commands
 
@@ -50,9 +61,11 @@ from `../Alchemy_AppStoreData/`.
 ## App Store Connect
 
 - App record: https://appstoreconnect.apple.com/apps/6840470261 (SKU `chordchanges`), created 2026-11-28
-- TestFlight: https://appstoreconnect.apple.com/apps/6840470261/testflight/ios
+- TestFlight: https://appstoreconnect.apple.com/apps/6840470261/testflight/ios (internal group "Team", automatic distribution)
+- In-app purchase: https://appstoreconnect.apple.com/apps/6840470261/distribution/iaps/6840479564 (price, availability,
+  localization, review screenshot and note entered; "Prepare for Submission" until submitted with the app version)
 
 ## Still to do before submission
 
-Business model (free / Pro), support and privacy pages, listing text, iPhone 6.3" and iPad 13" screenshots,
+Support and privacy pages, listing text, iPhone 6.3" and iPad 13" screenshots,
 App Privacy, age rating, review notes.

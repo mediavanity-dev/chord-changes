@@ -9,24 +9,32 @@
 <style>
   :root {
     --bg: #f7f5f0; --panel: #fffdf9; --ink: #1d1b18; --muted: #7a746b; --faint: #e7e2d8;
-    --accent: #9a4a26; --accent-soft: #f2e4da;
+    --accent: #9a4a26; --accent-soft: #f2e4da; --good: #3f6b5a; --good-soft: #e1ece6;
     --t: #3f6b5a; --pd: #7a6a2c; --d: #9a4a26; --c: #5b5a86;
     --serif: "Iowan Old Style", "New York", Georgia, "Times New Roman", serif;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #161513; --panel: #1d1c19; --ink: #ebe6dc; --muted: #9a9387; --faint: #2e2c28;
-      --accent: #e08a5f; --accent-soft: #3a2a21; --t: #7fb39d; --pd: #c9b46a; --d: #e08a5f; --c: #a3a2d6; }
+      --accent: #e08a5f; --accent-soft: #3a2a21; --good: #7fb39d; --good-soft: #1f2e27;
+      --t: #7fb39d; --pd: #c9b46a; --d: #e08a5f; --c: #a3a2d6; }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
   button, select, input { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
 
   .app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
   aside { border-right: 1px solid var(--faint); display: flex; flex-direction: column; min-height: 0; }
-  .brand { padding: calc(20px + env(safe-area-inset-top)) 20px 12px; font: 600 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  .search { margin: 0 16px 8px; padding: 9px 12px; border: 1px solid var(--faint); border-radius: 8px; background: var(--panel); outline: none; }
+  .brand-row { display: flex; align-items: baseline; justify-content: space-between; padding: calc(20px + env(safe-area-inset-top)) 20px 10px; }
+  .brand { font: 600 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .link-pro { border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; cursor: pointer; }
+  .tabs { display: flex; gap: 18px; padding: 0 20px 12px; }
+  .tab { border: 0; background: none; padding: 4px 0; font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 1.5px solid transparent; }
+  .tab.on { color: var(--ink); border-bottom-color: var(--ink); }
+  .pro-mark { font: 600 8.5px/1 var(--sans); letter-spacing: .08em; color: var(--accent); vertical-align: 3px; margin-left: 2px; }
+  .search { margin: 0 16px 8px; padding: 9px 12px; border: 1px solid var(--faint); border-radius: 8px; background: var(--panel); outline: none; width: calc(100% - 32px); }
   .search:focus { border-color: var(--muted); }
   #list { overflow-y: auto; padding: 4px 8px 40px; }
   .cat { margin: 20px 12px 6px; font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
@@ -35,7 +43,10 @@
   .item.on { background: var(--accent-soft); }
   .item-name { display: block; font-size: 15px; }
   .item-aka { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .empty { color: var(--muted); padding: 12px; }
+  .upgrade { display: block; width: calc(100% - 8px); margin: 22px 4px 0; padding: 12px; text-align: left; border: 1px dashed var(--faint); border-radius: 8px;
+    background: none; color: var(--muted); font-size: 13.5px; cursor: pointer; }
+  .upgrade:hover { border-color: var(--accent); color: var(--accent); }
+  .empty { color: var(--muted); padding: 12px; list-style: none; }
 
   #detail { overflow-y: auto; min-height: 0; }
   .detail { max-width: 760px; padding: calc(40px + env(safe-area-inset-top)) 48px 80px; }
@@ -44,6 +55,9 @@
   h1 { font: 400 36px/1.15 var(--serif); margin: 10px 0 4px; }
   .aka { color: var(--muted); margin: 0; }
   .summary { font: 400 19px/1.5 var(--serif); margin: 18px 0 0; }
+  .term { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer;
+    text-decoration: underline dotted color-mix(in srgb, var(--muted) 55%, transparent); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .term:hover { color: var(--accent); }
 
   .prog { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 6px; margin: 34px 0 18px; }
   .chord { display: flex; flex-direction: column; align-items: center; min-width: 92px; padding: 14px 12px 10px; border: 1px solid var(--faint);
@@ -59,15 +73,25 @@
   .bars { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
   .motion { font-size: 11px; color: var(--muted); white-space: nowrap; padding: 0 2px; }
 
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls { display: flex; flex-direction: column; gap: 8px; }
+  .ctl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .now { margin: 0; font-size: 13px; color: var(--accent); }
   .btn { padding: 7px 14px; border: 1px solid var(--faint); border-radius: 999px; background: var(--panel); cursor: pointer; font-size: 14px; }
   .btn:hover { border-color: var(--muted); }
-  .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
   .btn.primary { border-color: var(--ink); }
-  select.btn { padding-right: 10px; }
+  .btn:disabled { opacity: .6; cursor: default; }
 
   h3 { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 44px 0 12px; }
   .why { font-size: 16.5px; margin: 0; }
+  .note { font-size: 13px; color: var(--muted); margin: -4px 0 12px; }
+  .voices { overflow-x: auto; padding-bottom: 4px; }
+  .vgrid { display: grid; row-gap: 2px; min-width: min-content; }
+  .vhead { font: 400 14px/1.2 var(--serif); color: var(--muted); padding: 0 4px 8px; white-space: nowrap; text-align: center; }
+  .vcell { text-align: center; font-size: 15px; padding: 5px 4px; border-radius: 6px; white-space: nowrap; }
+  .vcell.held { color: var(--muted); opacity: .55; }
+  .vcell.half { color: var(--accent); font-weight: 600; }
+  .vcell.bass { margin-top: 6px; border-top: 1px solid var(--faint); border-radius: 0; padding-top: 9px; }
+  .vcell.playing, .vhead.playing { background: var(--accent-soft); }
   .sources { list-style: none; padding: 0; margin: 0; }
   .src { display: grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 12px 0; border-top: 1px solid var(--faint); }
   .src:last-child { border-bottom: 1px solid var(--faint); }
@@ -76,20 +100,65 @@
   .src-key { font-size: 13px; color: var(--accent); }
   .heard { color: var(--muted); margin: 0; }
 
+  /* Quiz */
+  .quiz-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 30px 0 22px; }
+  .choices { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; max-width: 520px; }
+  .choice { text-align: left; padding: 12px 16px; border: 1px solid var(--faint); border-radius: 10px; background: var(--panel); cursor: pointer; font-size: 16px; }
+  .choice:hover:not(:disabled) { border-color: var(--muted); }
+  .choice:disabled { cursor: default; color: var(--muted); }
+  .choice.right { border-color: var(--good); background: var(--good-soft); color: var(--ink); }
+  .choice.wrong { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+  .feedback { max-width: 520px; margin-top: 20px; }
+  .feedback p { margin: 0 0 12px; }
+  .verdict { font: 400 22px/1.2 var(--serif); }
+  .score { color: var(--muted); font-size: 13px; margin-top: 26px; }
+
+  /* Analyzer */
+  .an-input { width: 100%; max-width: 560px; padding: 12px 14px; border: 1px solid var(--faint); border-radius: 10px; background: var(--panel); outline: none; font-size: 17px; }
+  .an-input:focus { border-color: var(--muted); }
+  .an-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 26px 0 10px; }
+  .an-examples { font-size: 13.5px; color: var(--muted); margin: 0; }
+  .an-key { font: 400 19px/1.5 var(--serif); margin: 30px 0 12px; }
+  .an-chords { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .an-chord { display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 10px 10px 8px; border: 1px solid var(--faint); border-radius: 10px; background: var(--panel); }
+  .an-chord.playing { border-color: var(--accent); background: var(--accent-soft); }
+  .an-rn { font: 400 22px/1.1 var(--serif); white-space: nowrap; }
+  .an-sym { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+  .an-matches { list-style: none; padding: 0; margin: 0; max-width: 560px; }
+  .an-match { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-top: 1px solid var(--faint); background: none; cursor: pointer; }
+  .an-match:hover { background: var(--faint); }
+  .warn { color: var(--accent); font-size: 13.5px; margin: 8px 0 0; }
+
+  /* Term card and Pro sheet */
+  #term-card { position: fixed; z-index: 20; padding: 14px 16px; border: 1px solid var(--faint); border-radius: 12px; background: var(--panel);
+    box-shadow: 0 10px 30px rgba(0,0,0,.14); font-size: 14.5px; }
+  #term-card b { display: block; font-weight: 600; margin-bottom: 4px; }
+  #term-card p { margin: 0; color: var(--ink); }
+  #pro-sheet { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .sheet-card { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 28px 26px 22px; border-radius: 16px; background: var(--bg); }
+  .sheet-card h2 { font: 400 28px/1.2 var(--serif); margin: 0 0 6px; }
+  .sheet-card ul { padding-left: 18px; margin: 16px 0 22px; }
+  .sheet-card li { margin: 6px 0; }
+  .sheet-card .btn { display: block; width: 100%; padding: 11px; font-size: 16px; margin-top: 8px; }
+  .sheet-card .btn.primary { background: var(--ink); color: var(--bg); }
+  .fine { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
+  .fine button { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-size: 13px; }
+
   button, select, input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
   @media (max-width: 760px) {
     .app { display: block; height: auto; }
     aside { border: 0; }
     .top { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 4px; }
-    .search { font-size: 16px; } /* 16px stops iOS zooming on focus */
+    .search, .an-input { font-size: 16px; } /* 16px stops iOS zooming on focus */
+    .tab { font-size: 15px; padding: 6px 0; }
     #list { overflow: visible; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
     .item { padding: 10px 12px; min-height: 48px; }
     .item-name { font-size: 16px; }
     #detail { display: none; }
     body.detail-open aside { display: none; }
     body.detail-open #detail { display: block; }
-    .detail { padding: calc(10px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom)); }
+    .detail { padding: calc(10px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom)); }
     #back { display: inline-block; margin-bottom: 20px; min-height: 40px; font-size: 15px; }
     h1 { font-size: 30px; }
     .summary { font-size: 18px; }
@@ -108,9 +177,10 @@
     .motion { align-self: flex-start; margin-left: 46px; padding: 5px 0 5px 12px; border-left: 1px solid var(--faint); font-size: 12px; }
 
     /* Controls stay under the thumb */
-    .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    #view-changes .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
       background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-      border-top: 1px solid var(--faint); flex-wrap: nowrap; }
+      border-top: 1px solid var(--faint); }
+    #view-changes .ctl-row { flex-wrap: nowrap; }
     .btn { font-size: 16px; padding: 9px 14px; min-height: 42px; }
     #play { flex: 1 0 auto; }
     #key-select { min-width: 0; flex: 0 1 auto; }
@@ -118,6 +188,7 @@
     h3 { margin-top: 36px; }
     .src { grid-template-columns: 80px 1fr; gap: 12px; }
     .src-rn { font-size: 18px; }
+    .sheet-card { padding: 24px 20px 18px; }
   }
 </style>
 </head>
@@ -125,40 +196,128 @@
 <div class="app">
   <aside>
     <div class="top">
-      <div class="brand">Chord Changes</div>
+      <div class="brand-row">
+        <span class="brand">Chord Changes</span>
+        <button id="get-pro" class="link-pro" hidden>Get Pro</button>
+      </div>
+      <nav class="tabs">
+        <button class="tab on" data-view="changes">Changes</button>
+        <button class="tab" data-view="quiz">Quiz<span class="pro-mark">PRO</span></button>
+        <button class="tab" data-view="analyze">Analyze<span class="pro-mark">PRO</span></button>
+      </nav>
       <input id="search" class="search" type="search" placeholder="Search changes or numerals" autocomplete="off" enterkeyhint="search">
     </div>
     <nav id="list"></nav>
   </aside>
+
   <main id="detail">
     <div class="detail">
       <button id="back" class="btn">‹ All changes</button>
-      <div class="eyebrow" id="d-cat"></div>
-      <h1 id="d-name"></h1>
-      <p class="aka" id="d-aka"></p>
-      <p class="summary" id="d-summary"></p>
 
-      <div class="prog" id="prog"></div>
-      <div class="controls">
-        <button id="play" class="btn primary">▶ Hear it</button>
-        <button id="key-toggle" class="btn" aria-pressed="false">Show in a key</button>
-        <select id="key-select" class="btn" aria-label="Key" hidden></select>
-      </div>
+      <section id="view-changes">
+        <div class="eyebrow" id="d-cat"></div>
+        <h1 id="d-name"></h1>
+        <p class="aka" id="d-aka"></p>
+        <p class="summary" id="d-summary"></p>
 
-      <h3>Why it works</h3>
-      <p class="why" id="d-why"></p>
+        <div class="prog" id="prog"></div>
+        <div class="controls">
+          <p id="now" class="now" hidden></p>
+          <div class="ctl-row">
+            <button id="play" class="btn primary">▶ Hear it</button>
+            <button id="compare" class="btn" title="Hear the plain version, then this change">Compare</button>
+            <select id="key-select" class="btn" aria-label="Key"></select>
+          </div>
+        </div>
 
-      <h3>Where each chord comes from</h3>
-      <ul class="sources" id="sources"></ul>
+        <h3>Why it works</h3>
+        <p class="why" id="d-why"></p>
 
-      <div id="d-heard" hidden>
-        <h3>Heard in</h3>
-        <p class="heard" id="d-heard-text"></p>
-      </div>
+        <h3>How the voices move</h3>
+        <p class="note">One row per voice, top to bottom, bass last. Notes in color arrive by a half step; faint notes are held.</p>
+        <div class="voices" id="voices"></div>
+
+        <h3>Where each chord comes from</h3>
+        <ul class="sources" id="sources"></ul>
+
+        <div id="d-heard" hidden>
+          <h3>Heard in</h3>
+          <p class="heard" id="d-heard-text"></p>
+        </div>
+      </section>
+
+      <section id="view-quiz" hidden>
+        <div class="eyebrow">Ear training</div>
+        <h1>Name that change</h1>
+        <p class="summary">Listen, then choose. Changes that don't start on the tonic are introduced by the tonic chord.</p>
+        <div class="quiz-top">
+          <button id="quiz-play" class="btn primary">▶ Listen</button>
+          <select id="quiz-pool" class="btn" aria-label="Which changes"></select>
+        </div>
+        <ul class="choices" id="quiz-choices"></ul>
+        <div class="feedback" id="quiz-feedback" hidden>
+          <p class="verdict" id="quiz-verdict"></p>
+          <p id="quiz-answer"></p>
+          <div class="ctl-row">
+            <button id="quiz-next" class="btn primary">Next</button>
+            <button id="quiz-open" class="btn">Open this change</button>
+          </div>
+        </div>
+        <p class="score" id="quiz-score"></p>
+      </section>
+
+      <section id="view-analyze" hidden>
+        <div class="eyebrow">Analyzer</div>
+        <h1>Find the changes in a progression</h1>
+        <p class="summary">Type chord symbols with spaces between them. The analyzer finds the key, the Roman numerals and every change from the catalogue inside.</p>
+        <div class="an-row">
+          <input id="an-input" class="an-input" type="text" placeholder="Dm7 G7 Cmaj7 A7" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <select id="an-key" class="btn" aria-label="Key"></select>
+        </div>
+        <p class="an-examples" id="an-examples"></p>
+        <p class="warn" id="an-unknown" hidden></p>
+        <div id="an-result" hidden>
+          <p class="an-key" id="an-key-line"></p>
+          <div class="an-chords" id="an-chords"></div>
+          <button id="an-play" class="btn primary">▶ Hear it</button>
+          <h3>Changes found</h3>
+          <ul class="an-matches" id="an-matches"></ul>
+        </div>
+      </section>
     </div>
   </main>
 </div>
+
+<div id="term-card" hidden role="dialog"><b></b><p></p></div>
+
+<div id="pro-sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-labelledby="pro-title">
+    <div id="pro-offer">
+      <h2 id="pro-title">Chord Changes Pro</h2>
+      <p>Everything in the free version, plus:</p>
+      <ul>
+        <li><span id="pro-count">27</span> more changes: substitutions (tritone, Coltrane, diminished), borrowed chords, the Neapolitan and augmented sixths, chromatic mediants, line clichés and modulations</li>
+        <li>Quiz: name the change by ear, in any key</li>
+        <li>Analyzer: type a song's chords to find its key, Roman numerals and the changes inside</li>
+      </ul>
+      <p class="fine" style="margin-top:0">A one-time purchase, shared with your family through Family Sharing.</p>
+      <p class="warn" id="pro-msg" hidden></p>
+      <button id="pro-buy" class="btn primary">Unlock Pro</button>
+      <button id="pro-later" class="btn">Not now</button>
+      <p class="fine">Bought Pro before, or on another device with the same Apple ID? <button id="pro-restore">Restore your purchase</button></p>
+    </div>
+    <div id="pro-owned" hidden>
+      <h2>Pro is unlocked</h2>
+      <p>Every change, the Quiz and the Analyzer are yours. Thank you for supporting Chord Changes.</p>
+      <button id="pro-done" class="btn primary">Done</button>
+    </div>
+  </div>
+</div>
+
 <script src="changes.js"></script>
+<script src="compare.js"></script>
+<script src="glossary.js"></script>
 <script src="app.js"></script>
+<script type="module" src="boot.js"></script>
 </body>
 </html>

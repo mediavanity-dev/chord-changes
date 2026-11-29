@@ -1,97 +1,163 @@
-// Chord Changes: the browser for the catalogue in changes.js.
-// Theory first: scale degrees and sources are always shown; letter names appear only when "Show in a key" is on.
+// Chord Changes: the browser for the catalogue in changes.js, plus Quiz and Analyzer.
+// Theory first: scale degrees and sources are always shown; letter names appear only when a key is chosen.
+//
+// Free and Pro: the core categories are free; PRO_CATEGORIES, the Quiz and the Analyzer need Pro.
+// Pro items are hidden in the free version (never listed with a lock); one quiet row says how many more there are.
+// In a plain browser everything is on (?free previews the free version); only the native app asks StoreKit.
 
 (() => {
   // ── Chord qualities: each tone is [letter steps above the root, semitones above the root]
   const QUALITIES = {
-    '':     { name: 'major', sym: '', tones: [[0, 0], [2, 4], [4, 7]] },
-    m:      { name: 'minor', sym: 'm', tones: [[0, 0], [2, 3], [4, 7]] },
-    dim:    { name: 'diminished', sym: '°', tones: [[0, 0], [2, 3], [4, 6]] },
-    aug:    { name: 'augmented', sym: '+', tones: [[0, 0], [2, 4], [4, 8]] },
-    '6':    { name: 'major 6', sym: '6', tones: [[0, 0], [2, 4], [4, 7], [5, 9]] },
-    m6:     { name: 'minor 6', sym: 'm6', tones: [[0, 0], [2, 3], [4, 7], [5, 9]] },
-    '7':    { name: 'dominant 7', sym: '7', tones: [[0, 0], [2, 4], [4, 7], [6, 10]] },
-    maj7:   { name: 'major 7', sym: 'maj7', tones: [[0, 0], [2, 4], [4, 7], [6, 11]] },
-    m7:     { name: 'minor 7', sym: 'm7', tones: [[0, 0], [2, 3], [4, 7], [6, 10]] },
-    mMaj7:  { name: 'minor-major 7', sym: 'm(maj7)', tones: [[0, 0], [2, 3], [4, 7], [6, 11]] },
-    m7b5:   { name: 'half-diminished', sym: 'm7♭5', tones: [[0, 0], [2, 3], [4, 6], [6, 10]] },
-    dim7:   { name: 'diminished 7', sym: '°7', tones: [[0, 0], [2, 3], [4, 6], [6, 9]] },
-    '7sus4':{ name: 'dominant 7 sus4', sym: '7sus4', tones: [[0, 0], [3, 5], [4, 7], [6, 10]] },
-    '7b9':  { name: 'dominant 7♭9', sym: '7♭9', tones: [[0, 0], [2, 4], [4, 7], [6, 10], [1, 13]] },
-    '7#5':  { name: 'augmented 7', sym: '7♯5', tones: [[0, 0], [2, 4], [4, 8], [6, 10]] },
-    It6:    { name: 'Italian +6', sym: ' It+6', tones: [[0, 0], [2, 4], [5, 10]] },
-    Ger6:   { name: 'German +6', sym: ' Ger+6', tones: [[0, 0], [2, 4], [4, 7], [5, 10]] },
-    Fr6:    { name: 'French +6', sym: ' Fr+6', tones: [[0, 0], [2, 4], [3, 6], [5, 10]] },
+    '':     { name: 'major', sym: '', rn: '', fam: 'maj', tones: [[0, 0], [2, 4], [4, 7]] },
+    m:      { name: 'minor', sym: 'm', rn: '', fam: 'min', tones: [[0, 0], [2, 3], [4, 7]] },
+    dim:    { name: 'diminished', sym: '°', rn: '°', fam: 'dim', tones: [[0, 0], [2, 3], [4, 6]] },
+    aug:    { name: 'augmented', sym: '+', rn: '+', fam: 'aug', tones: [[0, 0], [2, 4], [4, 8]] },
+    '6':    { name: 'major 6', sym: '6', rn: '6', fam: 'maj', tones: [[0, 0], [2, 4], [4, 7], [5, 9]] },
+    m6:     { name: 'minor 6', sym: 'm6', rn: '6', fam: 'min', tones: [[0, 0], [2, 3], [4, 7], [5, 9]] },
+    '7':    { name: 'dominant 7', sym: '7', rn: '7', fam: 'dom', tones: [[0, 0], [2, 4], [4, 7], [6, 10]] },
+    maj7:   { name: 'major 7', sym: 'maj7', rn: 'maj7', fam: 'maj', tones: [[0, 0], [2, 4], [4, 7], [6, 11]] },
+    m7:     { name: 'minor 7', sym: 'm7', rn: '7', fam: 'min', tones: [[0, 0], [2, 3], [4, 7], [6, 10]] },
+    mMaj7:  { name: 'minor-major 7', sym: 'm(maj7)', rn: '(maj7)', fam: 'min', tones: [[0, 0], [2, 3], [4, 7], [6, 11]] },
+    m7b5:   { name: 'half-diminished', sym: 'm7♭5', rn: '⌀7', fam: 'hdim', tones: [[0, 0], [2, 3], [4, 6], [6, 10]] },
+    dim7:   { name: 'diminished 7', sym: '°7', rn: '°7', fam: 'dim', tones: [[0, 0], [2, 3], [4, 6], [6, 9]] },
+    '7sus4':{ name: 'dominant 7 sus4', sym: '7sus4', rn: '7sus4', fam: 'sus', tones: [[0, 0], [3, 5], [4, 7], [6, 10]] },
+    '7b9':  { name: 'dominant 7♭9', sym: '7♭9', rn: '7♭9', fam: 'dom', tones: [[0, 0], [2, 4], [4, 7], [6, 10], [1, 13]] },
+    '7#5':  { name: 'augmented 7', sym: '7♯5', rn: '+7', fam: 'dom', tones: [[0, 0], [2, 4], [4, 8], [6, 10]] },
+    It6:    { name: 'Italian +6', sym: ' It+6', rn: 'It+6', fam: 'dom', tones: [[0, 0], [2, 4], [5, 10]] },
+    Ger6:   { name: 'German +6', sym: ' Ger+6', rn: 'Ger+6', fam: 'dom', tones: [[0, 0], [2, 4], [4, 7], [5, 10]] },
+    Fr6:    { name: 'French +6', sym: ' Fr+6', rn: 'Fr+6', fam: 'dom', tones: [[0, 0], [2, 4], [3, 6], [5, 10]] },
   };
   const FUNCTIONS = { T: 'tonic', PD: 'pre-dominant', D: 'dominant', C: 'color' };
   const MOTION = ['same root', '↑ half step', '↑ whole step', '↑ minor 3rd', '↑ major 3rd', '↓ 5th',
     'tritone', '↑ 5th', '↓ major 3rd', '↓ minor 3rd', '↓ whole step', '↓ half step'];
+  const PRO_CATEGORIES = new Set(['sub', 'borrowed', 'chromatic', 'mediant', 'line', 'modulation']);
 
   // ── Spelling
   const LETTERS = 'CDEFGAB';
   const NATURAL = [0, 2, 4, 5, 7, 9, 11];
   const ACC = { '-2': '𝄫', '-1': '♭', '0': '', '1': '♯', '2': '𝄪' };
+  const ACC_VALUE = { '♯': 1, '#': 1, '♭': -1, b: -1, '𝄪': 2, '𝄫': -2 };
   const MAJOR_KEYS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   const MINOR_KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  const norm = (x) => ((x % 12) + 18) % 12 - 6;
 
   const parseNote = (s) => {
     const l = LETTERS.indexOf(s[0]);
-    const acc = (s.match(/♯/g) || []).length - (s.match(/♭/g) || []).length;
-    return { l, pc: (NATURAL[l] + acc + 12) % 12 };
+    let acc = 0;
+    for (const ch of s.slice(1)) acc += ACC_VALUE[ch] || 0;
+    return { l, pc: (NATURAL[l] + acc + 120) % 12 };
   };
-  const noteName = (l, pc) => {
-    const acc = ((pc - NATURAL[l]) % 12 + 18) % 12 - 6;
-    return LETTERS[l] + (ACC[acc] ?? '?');
+  const noteName = (l, pc) => LETTERS[l] + (ACC[norm(pc - NATURAL[l])] ?? '?');
+  const degreeOffset = (deg) => {
+    const m = deg.match(/^([b#]*)(\d)$/);
+    const acc = [...m[1]].reduce((a, ch) => a + (ch === '#' ? 1 : -1), 0);
+    return { n: +m[2] - 1, acc, pc: (NATURAL[+m[2] - 1] + acc + 12) % 12 };
   };
+  // The scale degree of a spelled note in a key, e.g. "♭6̂"
+  function degreeOf(name, tonicName) {
+    const t = parseNote(tonicName), n = parseNote(name);
+    const d = (n.l - t.l + 7) % 7;
+    return (ACC[norm(n.pc - t.pc - NATURAL[d])] ?? '') + (d + 1) + '̂';
+  }
 
-  // Spell one chord in a key. Returns { root, symbol, notes: [names], pcs: [pitch classes], bassPc }
+  // Spell one chord in a key. Returns { root, rootPc, symbol, notes, pcs, bassPc, bassName }
   function spell(chord, tonicName) {
     const t = parseNote(tonicName);
-    const m = chord.deg.match(/^([b#]*)(\d)$/);
-    const acc = [...m[1]].reduce((a, ch) => a + (ch === '#' ? 1 : -1), 0);
-    const n = +m[2] - 1;
+    const { n, pc } = degreeOffset(chord.deg);
     const rl = (t.l + n) % 7;
-    const rpc = (t.pc + NATURAL[n] + acc + 12) % 12;
+    const rpc = (t.pc + pc) % 12;
     const q = QUALITIES[chord.q];
     // Diminished sevenths are symmetrical, so double accidentals in them are respelled to the simpler enharmonic
     // (as jazz charts write them); any chord with a triple accidental is respelled too.
     const limit = chord.q === 'dim7' ? 1 : 2;
     const tones = q.tones.map(([steps, semis]) => {
-      const pc = (rpc + semis) % 12;
+      const p = (rpc + semis) % 12;
       let l = (rl + steps) % 7;
-      const accOf = (l) => ((pc - NATURAL[l]) % 12 + 18) % 12 - 6;
-      if (Math.abs(accOf(l)) > limit) l = (l + (accOf(l) > 0 ? 1 : 6)) % 7;
-      return { pc, name: noteName(l, pc) };
+      if (Math.abs(norm(p - NATURAL[l])) > limit) l = (l + (norm(p - NATURAL[l]) > 0 ? 1 : 6)) % 7;
+      return { pc: p, name: noteName(l, p) };
     });
-    const root = tones[0].name;
     const bass = chord.bass != null ? tones[chord.bass] : tones[0];
     return {
-      root, rootPc: rpc,
-      symbol: root + q.sym + (chord.bass != null ? '/' + bass.name : ''),
+      root: tones[0].name, rootPc: rpc,
+      symbol: tones[0].name + q.sym + (chord.bass != null ? '/' + bass.name : ''),
       notes: tones.map((x) => x.name),
       pcs: tones.map((x) => x.pc),
-      bassPc: bass.pc,
+      bassPc: bass.pc, bassName: bass.name,
     };
   }
+
+  // "2:m7 5:7 1:maj7/2*2" → chord objects (used by COMPARE)
+  const parseSpec = (spec) => spec.trim().split(/\s+/).map((tok) => {
+    const m = tok.match(/^([b#]*\d):([^/*]*)(?:\/(\d))?(?:\*([\d.]+))?$/);
+    return { deg: m[1], q: m[2], bass: m[3] != null ? +m[3] : undefined, bars: m[4] != null ? +m[4] : undefined };
+  });
 
   // ── State (per-viewer conveniences only)
   const store = {
     get() { try { return JSON.parse(localStorage.getItem('chordchanges') || '{}'); } catch { return {}; } },
-    set(v) { try { localStorage.setItem('chordchanges', JSON.stringify(v)); } catch {} },
+    set(v) { try { localStorage.setItem('chordchanges', JSON.stringify(Object.assign(store.get(), v))); } catch {} },
   };
   const saved = store.get();
+  const isNative = !!window.Capacitor?.isNativePlatform?.();
+  const freePreview = /[?&]free\b/.test(location.search);
   const state = {
     id: CHANGES.some((x) => x.id === saved.id) ? saved.id : CHANGES[0].id,
-    showKey: !!saved.showKey,
-    key: Number.isInteger(saved.key) ? saved.key : 0,
+    keyIdx: Number.isInteger(saved.keyIdx) ? saved.keyIdx : -1,   // -1: degrees only
+    view: 'changes',
     query: '',
+    pro: isNative ? saved.pro === true : !freePreview,
+    quizPool: 'all',
   };
-  const persist = () => store.set({ id: state.id, showKey: state.showKey, key: state.key });
+  const persist = () => store.set({ id: state.id, keyIdx: state.keyIdx });
+
+  const isProChange = (ch) => PRO_CATEGORIES.has(ch.cat);
+  const usable = (ch) => state.pro || !isProChange(ch);
+  const visibleChanges = () => CHANGES.filter(usable);
+  const proCount = () => CHANGES.filter(isProChange).length;
 
   const $ = (s) => document.querySelector(s);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const current = () => CHANGES.find((x) => x.id === state.id);
-  const tonicFor = (ch) => (ch.mode === 'minor' ? MINOR_KEYS : MAJOR_KEYS)[state.key];
+  const keysFor = (mode) => (mode === 'minor' ? MINOR_KEYS : MAJOR_KEYS);
+  const tonicFor = (ch, idx = state.keyIdx) => keysFor(ch.mode)[idx < 0 ? 0 : idx];
+  const isPhone = () => window.matchMedia('(max-width: 760px)').matches;
+
+  // ── Glossary: the first use of each term on a page becomes a quiet link
+  const TERM_RE = new RegExp(
+    '([♭♯]?[1-7]̂)|' + GLOSSARY.filter((g) => !g.special).map((g) => `\\b(${g.words.join('|')})\\b`).join('|'), 'gi');
+  const TERM_IDS = [null, ...GLOSSARY.filter((g) => !g.special).map((g) => g.id)];
+  function rich(target, text, used) {
+    target.textContent = '';
+    let last = 0;
+    for (const m of text.matchAll(TERM_RE)) {
+      const gi = m.slice(1).findIndex((x) => x != null);
+      const id = gi === 0 ? 'degree' : TERM_IDS[gi];
+      if (used.has(id)) continue;
+      used.add(id);
+      target.append(text.slice(last, m.index));
+      const b = el('button', 'term', m[0]);
+      b.dataset.term = id;
+      target.append(b);
+      last = m.index + m[0].length;
+    }
+    target.append(text.slice(last));
+  }
+  function showTerm(btn) {
+    const g = GLOSSARY.find((x) => x.id === btn.dataset.term);
+    const card = $('#term-card');
+    card.querySelector('b').textContent = g.title;
+    card.querySelector('p').textContent = g.text;
+    card.hidden = false;
+    const r = btn.getBoundingClientRect();
+    const w = Math.min(340, window.innerWidth - 32);
+    card.style.width = w + 'px';
+    card.style.left = Math.max(16, Math.min(r.left, window.innerWidth - w - 16)) + 'px';
+    const below = r.bottom + 8;
+    const h = card.offsetHeight;
+    card.style.top = (below + h < window.innerHeight - 90 ? below : Math.max(16, r.top - h - 8)) + 'px';
+  }
+  const hideTerm = () => { $('#term-card').hidden = true; };
 
   // ── List
   function renderList() {
@@ -101,11 +167,11 @@
     const match = (ch) => !q || [ch.name, ch.aka, ch.summary, ...ch.chords.map((c) => c.rn)].join(' ').toLowerCase().includes(q);
     let shown = 0;
     for (const cat of CATEGORIES) {
-      const items = CHANGES.filter((ch) => ch.cat === cat.id && match(ch));
+      const items = CHANGES.filter((ch) => ch.cat === cat.id && usable(ch) && match(ch));
       if (!items.length) continue;
       list.append(el('h2', 'cat', cat.name));
       for (const ch of items) {
-        const b = el('button', 'item' + (ch.id === state.id ? ' on' : ''));
+        const b = el('button', 'item' + (ch.id === state.id && state.view === 'changes' ? ' on' : ''));
         b.dataset.id = ch.id;
         b.append(el('span', 'item-name', ch.name), el('span', 'item-aka', ch.aka));
         b.addEventListener('click', () => select(ch.id, true));
@@ -113,57 +179,96 @@
         shown++;
       }
     }
-    if (!shown) list.append(el('p', 'empty', 'No changes match.'));
+    if (!state.pro) {
+      const hidden = CHANGES.filter((ch) => isProChange(ch) && match(ch)).length;
+      if (hidden) {
+        const up = el('button', 'upgrade', q ? `${hidden} more in Pro match` : `${hidden} more changes in Pro: substitutions, borrowed chords, augmented sixths, mediants, line clichés, modulations`);
+        up.addEventListener('click', openPro);
+        list.append(up);
+      }
+    }
+    if (!shown && state.pro) list.append(el('p', 'empty', 'No changes match.'));
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === state.view));
+    document.querySelectorAll('.pro-mark').forEach((m) => (m.hidden = state.pro));
+    $('#get-pro').hidden = state.pro;
   }
 
   // ── Detail
+  function voicesFor(chords, tonic) {
+    // The voicing the player uses, so what is shown is what is heard.
+    const spelled = chords.map((c) => spell(c, tonic));
+    let prev = null;
+    return spelled.map((s) => { const v = voice(s.pcs, s.bassPc, prev); prev = v.upper; return { ...v, s }; });
+  }
+
   function renderDetail() {
     const ch = current();
+    if (!usable(ch)) { state.id = visibleChanges()[0].id; return renderDetail(); }
     const cat = CATEGORIES.find((c) => c.id === ch.cat);
     const tonic = tonicFor(ch);
+    const showKey = state.keyIdx >= 0;
     const spelled = ch.chords.map((c) => spell(c, tonic));
+    const used = new Set();
 
     $('#d-cat').textContent = cat.name;
     $('#d-name').textContent = ch.name;
     $('#d-aka').textContent = ch.aka;
-    $('#d-summary').textContent = ch.summary;
-    $('#d-why').textContent = ch.why;
+    rich($('#d-summary'), ch.summary, used);
+    rich($('#d-why'), ch.why, used);
     document.title = ch.name + ' · Chord Changes';
 
-    // Key controls
-    $('#key-toggle').setAttribute('aria-pressed', state.showKey);
-    $('#key-toggle').textContent = state.showKey ? 'Hide key' : 'Show in a key';
     const sel = $('#key-select');
-    sel.hidden = !state.showKey;
     sel.textContent = '';
-    (ch.mode === 'minor' ? MINOR_KEYS : MAJOR_KEYS).forEach((k, i) => {
-      const o = el('option', null, k + (ch.mode === 'minor' ? ' minor' : ' major'));
-      o.value = i; if (i === state.key) o.selected = true; sel.append(o);
-    });
+    sel.append(new Option('No key', -1));
+    keysFor(ch.mode).forEach((k, i) => sel.append(new Option(k + (ch.mode === 'minor' ? ' minor' : ' major'), i)));
+    sel.value = String(state.keyIdx);
+    $('#compare').hidden = !COMPARE[ch.id];
 
     // Progression
     const prog = $('#prog');
     prog.textContent = '';
     ch.chords.forEach((c, i) => {
-      if (i > 0) {
-        const diff = (spelled[i].rootPc - spelled[i - 1].rootPc + 12) % 12;
-        prog.append(el('span', 'motion', MOTION[diff]));
-      }
+      if (i > 0) prog.append(el('span', 'motion', MOTION[(spelled[i].rootPc - spelled[i - 1].rootPc + 12) % 12]));
       const b = el('button', 'chord');
       b.dataset.i = i;
       b.title = 'Play this chord';
-      b.append(el('span', 'rn', c.rn));
-      b.append(el('span', 'quality', QUALITIES[c.q].name));
-      if (state.showKey) {
-        b.append(el('span', 'sym', spelled[i].symbol));
-        b.append(el('span', 'notes', spelled[i].notes.join(' ')));
-      }
-      const meta = el('span', 'fn fn-' + c.fn, FUNCTIONS[c.fn]);
-      b.append(meta);
+      b.append(el('span', 'rn', c.rn), el('span', 'quality', QUALITIES[c.q].name));
+      if (showKey) b.append(el('span', 'sym', spelled[i].symbol), el('span', 'notes', spelled[i].notes.join(' ')));
+      b.append(el('span', 'fn fn-' + c.fn, FUNCTIONS[c.fn]));
       if (c.bars && c.bars !== 1) b.append(el('span', 'bars', c.bars < 1 ? '½ bar' : c.bars + ' bars'));
-      b.addEventListener('click', () => play(ch, [i]));
+      b.addEventListener('click', () => playChange(ch, [i]));
       prog.append(b);
     });
+
+    // How the voices move: one row per voice, top first, the bass last
+    const vs = voicesFor(ch.chords, tonic);
+    const rows = Math.max(...vs.map((v) => v.upper.length));
+    const grid = el('div', 'vgrid');
+    grid.style.gridTemplateColumns = `repeat(${ch.chords.length}, minmax(46px, 88px))`;
+    ch.chords.forEach((c, i) => { const h = el('span', 'vhead', c.rn); h.dataset.i = i; grid.append(h); });
+    const cell = (i, midi, name, prevNotes) => {
+      const x = el('span', 'vcell', name ? degreeOf(name, tonic) : '');
+      x.dataset.i = i;
+      if (name && prevNotes) {
+        const d = Math.min(...prevNotes.map((p) => Math.abs(p - midi)));
+        x.classList.add(d === 0 ? 'held' : d === 1 ? 'half' : 'step');
+      }
+      return x;
+    };
+    for (let r = 0; r < rows; r++) {
+      vs.forEach((v, i) => {
+        const top = [...v.upper].sort((a, b) => b - a);
+        const midi = top[r];
+        const name = midi == null ? null : v.s.notes[v.s.pcs.indexOf(midi % 12)];
+        grid.append(cell(i, midi, name, i > 0 ? vs[i - 1].upper : null));
+      });
+    }
+    vs.forEach((v, i) => {
+      const c = cell(i, v.bass, v.s.bassName, i > 0 ? [vs[i - 1].bass] : null);
+      c.classList.add('bass');
+      grid.append(c);
+    });
+    $('#voices').replaceChildren(grid);
 
     // Sources
     const src = $('#sources');
@@ -176,8 +281,10 @@
       const row = el('li', 'src');
       row.append(el('span', 'src-rn', c.rn));
       const body = el('span', 'src-body');
-      body.append(el('span', null, c.src));
-      if (state.showKey) body.append(el('span', 'src-key', spelled[i].symbol + ' · ' + spelled[i].notes.join(' ')));
+      const t = el('span');
+      rich(t, c.src, used);
+      body.append(t);
+      if (showKey) body.append(el('span', 'src-key', spelled[i].symbol + ' · ' + spelled[i].notes.join(' ')));
       row.append(body);
       src.append(row);
     });
@@ -186,33 +293,43 @@
     $('#d-heard-text').textContent = ch.heard || '';
   }
 
+  // ── Views
+  function setView(view, open = true) {
+    stop(); hideTerm();
+    if ((view === 'quiz' || view === 'analyze') && !state.pro) { openPro(); return; }
+    state.view = view;
+    for (const v of ['changes', 'quiz', 'analyze']) $('#view-' + v).hidden = v !== view;
+    $('#back').textContent = '‹ ' + (view === 'changes' ? 'All changes' : 'Back');
+    if (view === 'changes') renderDetail();
+    if (view === 'quiz') renderQuiz();
+    if (view === 'analyze') renderAnalyze();
+    renderList();
+    if (open) openMain();
+  }
   function select(id, openDetail) {
-    stop();
     state.id = id;
     persist();
-    document.querySelectorAll('.item').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
-    renderDetail();
-    if (openDetail) {
-      $('#detail').scrollTop = 0;
-      if (isPhone() && !document.body.classList.contains('detail-open')) {
-        listScroll = window.scrollY;
-        history.pushState({ detail: true }, ''); // so the phone's back gesture returns to the list
-        document.body.classList.add('detail-open');
-        window.scrollTo(0, 0);
-      }
+    setView('changes', openDetail);
+  }
+  let listScroll = 0;
+  function openMain() {
+    $('#detail').scrollTop = 0;
+    if (isPhone() && !document.body.classList.contains('detail-open')) {
+      listScroll = window.scrollY;
+      history.pushState({ detail: true }, ''); // so the phone's back gesture returns to the list
+      document.body.classList.add('detail-open');
+      window.scrollTo(0, 0);
     }
   }
-  const isPhone = () => window.matchMedia('(max-width: 760px)').matches;
-  let listScroll = 0;
-  function closeDetail() {
-    stop();
+  function closeMain() {
+    stop(); hideTerm();
     document.body.classList.remove('detail-open');
     window.scrollTo(0, listScroll);
   }
-  window.addEventListener('popstate', () => { if (document.body.classList.contains('detail-open')) closeDetail(); });
+  window.addEventListener('popstate', () => { if (document.body.classList.contains('detail-open')) closeMain(); });
 
   // ── Audio: a soft electric-piano-ish synth with smooth voice leading
-  let ctx = null, timers = [], voices = [];
+  let ctx = null, timers = [], oscs = [];
   function audio() {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume();
@@ -237,7 +354,7 @@
       ? v.reduce((s, m) => s + Math.min(...prev.map((p) => Math.abs(p - m))), 0)
       : Math.abs(v.reduce((a, b) => a + b, 0) / v.length - 62);
     options.sort((a, b) => score(a) - score(b));
-    let bass = 36 + ((bassPc - 0 + 12) % 12); if (bass > 45) bass -= 12;
+    let bass = 36 + bassPc; if (bass > 45) bass -= 12;
     return { bass, upper: options[0] };
   }
   function note(midi, t, dur, gainVal) {
@@ -254,49 +371,323 @@
       const o = a.createOscillator(); const og = a.createGain();
       o.type = type; o.frequency.value = f * mult; og.gain.value = lvl;
       o.connect(og).connect(lp); o.start(t); o.stop(t + dur + 0.3);
-      voices.push(o);
+      oscs.push(o);
     }
     lp.connect(g).connect(a.destination);
   }
+  const clearMarks = () => document.querySelectorAll('.playing').forEach((b) => b.classList.remove('playing'));
   function stop() {
     timers.forEach(clearTimeout); timers = [];
-    voices.forEach((o) => { try { o.stop(); } catch {} }); voices = [];
-    document.querySelectorAll('.chord.playing').forEach((b) => b.classList.remove('playing'));
-    $('#play').textContent = '▶ Hear it';
-    $('#play').dataset.playing = '';
+    oscs.forEach((o) => { try { o.stop(); } catch {} }); oscs = [];
+    clearMarks();
+    $('#play').textContent = '▶ Hear it'; $('#play').dataset.playing = '';
+    $('#compare').textContent = 'Compare'; $('#compare').dataset.playing = '';
+    $('#now').hidden = true;
+    $('#an-play').textContent = '▶ Hear it';
+    $('#quiz-play').dataset.playing = '';
   }
-  function play(ch, only) {
+  // segments: [{ chords, tonic, beat, onStep(i) }], separated by a short gap. Returns nothing; calls done at the end.
+  function playSegments(segments, done) {
     stop();
     const a = audio();
-    const tonic = tonicFor(ch);
-    const idx = only || ch.chords.map((_, i) => i);
-    const beat = ch.chords.length > 8 ? 0.75 : 1.05;
-    let t = a.currentTime + 0.05, prev = null, ms = 50;
-    for (const i of idx) {
-      const c = ch.chords[i];
-      const s = spell(c, tonic);
-      const v = voice(s.pcs, s.bassPc, prev); prev = v.upper;
-      const dur = beat * (only ? 1.4 : (c.bars || 1));
-      note(v.bass, t, dur, 0.16);
-      v.upper.forEach((m) => note(m, t, dur, 0.09));
-      timers.push(setTimeout(() => {
-        document.querySelectorAll('.chord.playing').forEach((b) => b.classList.remove('playing'));
-        document.querySelector(`.chord[data-i="${i}"]`)?.classList.add('playing');
-      }, ms));
-      t += dur; ms += dur * 1000;
-    }
-    timers.push(setTimeout(stop, ms + 300));
+    let t = a.currentTime + 0.05, ms = 50;
+    segments.forEach((seg, si) => {
+      if (si > 0) { t += 0.6; ms += 600; }
+      let prev = null;
+      seg.chords.forEach((c, i) => {
+        const s = c.pcs ? c : spell(c, seg.tonic);
+        const v = voice(s.pcs, s.bassPc, prev); prev = v.upper;
+        const dur = seg.beat * (seg.single ? 1.4 : (c.bars || 1));
+        note(v.bass, t, dur, 0.16);
+        v.upper.forEach((m) => note(m, t, dur, 0.09));
+        if (seg.onStep) timers.push(setTimeout(() => seg.onStep(i), ms));
+        t += dur; ms += dur * 1000;
+      });
+    });
+    timers.push(setTimeout(() => { stop(); done && done(); }, ms + 300));
+  }
+  const beatFor = (n) => (n > 8 ? 0.75 : 1.05);
+  const markChord = (i) => {
+    clearMarks();
+    document.querySelectorAll(`#prog .chord[data-i="${i}"], #voices [data-i="${i}"]`).forEach((x) => x.classList.add('playing'));
+  };
+  function playChange(ch, only) {
+    const chords = only ? only.map((i) => ch.chords[i]) : ch.chords;
+    playSegments([{ chords, tonic: tonicFor(ch), beat: beatFor(ch.chords.length), single: !!only,
+      onStep: (i) => markChord(only ? only[i] : i) }]);
     if (!only) { $('#play').textContent = '■ Stop'; $('#play').dataset.playing = '1'; }
+  }
+  function playCompare(ch) {
+    const [label, spec] = COMPARE[ch.id];
+    const plain = parseSpec(spec);
+    const now = $('#now');
+    playSegments([
+      { chords: plain, tonic: tonicFor(ch), beat: beatFor(plain.length), onStep: () => { clearMarks(); now.hidden = false; now.textContent = 'Plain: ' + label; } },
+      { chords: ch.chords, tonic: tonicFor(ch), beat: beatFor(ch.chords.length), onStep: (i) => { markChord(i); now.textContent = 'The change: ' + ch.aka; } },
+    ]);
+    $('#compare').textContent = '■ Stop'; $('#compare').dataset.playing = '1';
+  }
+
+  // ── Quiz (Pro): hear a change in a random key, pick its name
+  const quiz = { q: null, right: 0, total: 0 };
+  const signature = (ch) => ch.chords.map((c) => c.deg + c.q).join(' ');
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function newQuestion() {
+    const all = visibleChanges();
+    const pool = state.quizPool === 'all' ? all : all.filter((c) => c.cat === state.quizPool);
+    const answer = pool[Math.floor(Math.random() * pool.length)];
+    const others = shuffle((pool.length >= 4 ? pool : all).filter((c) => c !== answer && signature(c) !== signature(answer)));
+    const choices = [answer];
+    for (const o of others) if (choices.length < 4 && !choices.some((c) => signature(c) === signature(o))) choices.push(o);
+    quiz.q = { answer, choices: shuffle(choices), keyIdx: Math.floor(Math.random() * 12), picked: null };
+  }
+  function playQuestion() {
+    const { answer, keyIdx } = quiz.q;
+    const tonic = keysFor(answer.mode)[keyIdx];
+    const segs = [];
+    if (answer.chords[0].deg !== '1') segs.push({ chords: [{ deg: '1', q: answer.mode === 'minor' ? 'm' : '' }], tonic, beat: 0.9 });
+    segs.push({ chords: answer.chords, tonic, beat: beatFor(answer.chords.length) });
+    playSegments(segs);
+  }
+  function renderQuiz() {
+    const pool = $('#quiz-pool');
+    if (!pool.options.length) {
+      pool.append(new Option('All changes', 'all'));
+      CATEGORIES.forEach((c) => pool.append(new Option(c.name, c.id)));
+    }
+    [...pool.options].forEach((o) => (o.hidden = o.value !== 'all' && !visibleChanges().some((c) => c.cat === o.value)));
+    pool.value = state.quizPool;
+    if (!quiz.q) newQuestion();
+    const { answer, choices, picked, keyIdx } = quiz.q;
+    const list = $('#quiz-choices');
+    list.textContent = '';
+    choices.forEach((c) => {
+      const b = el('button', 'choice', c.name);
+      if (picked) {
+        b.disabled = true;
+        if (c === answer) b.classList.add('right');
+        else if (c === picked) b.classList.add('wrong');
+      }
+      b.addEventListener('click', () => {
+        quiz.q.picked = c; quiz.total++; if (c === answer) quiz.right++;
+        renderQuiz();
+      });
+      list.append(b);
+    });
+    const fb = $('#quiz-feedback');
+    fb.hidden = !picked;
+    if (picked) {
+      $('#quiz-verdict').textContent = picked === answer ? 'Right.' : 'Not quite.';
+      $('#quiz-answer').textContent = `${answer.name} (${answer.aka}), in ${keysFor(answer.mode)[keyIdx]} ${answer.mode}. ${answer.summary}`;
+    }
+    $('#quiz-score').textContent = quiz.total ? `${quiz.right} of ${quiz.total} right` : 'Each question is in a random key.';
+  }
+
+  // ── Analyzer (Pro): chord symbols → key, Roman numerals, and the changes inside
+  const SUFFIX = [
+    [/^(maj7|maj9|maj13|ma7|M7|M9|Δ7?|Δ9)$/, 'maj7'], [/^(|M|maj|add9|add2)$/, ''], [/^(6|69|6\/9)$/, '6'],
+    [/^(m|min|-)$/, 'm'], [/^(m|min|-)(7|9|11|13)$/, 'm7'], [/^(m|min|-)(6|69)$/, 'm6'],
+    [/^(m|min|-)\(?(maj7|M7|Δ7?)\)?$/, 'mMaj7'], [/^(m7b5|m7♭5|ø7?|-7b5|min7b5|⌀7?)$/, 'm7b5'],
+    [/^(dim|°|o)$/, 'dim'], [/^(dim7|°7|o7)$/, 'dim7'], [/^(aug|\+)$/, 'aug'], [/^(7#5|7♯5|\+7|aug7|7\+)$/, '7#5'],
+    [/^(7sus4?|9sus4?|13sus4?|sus4?|sus2)$/, '7sus4'], [/^(7|9|11|13).*(b9|♭9).*$/, '7b9'], [/^(7|9|11|13)(.*)$/, '7'],
+  ];
+  function parseChord(tok) {
+    const m = tok.match(/^([A-Ga-g])([#b♯♭]*)([^/]*)(?:\/([A-Ga-g][#b♯♭]*))?$/);
+    if (!m) return null;
+    const q = (SUFFIX.find(([re]) => re.test(m[3])) || [])[1];
+    if (q == null) return null;
+    const name = m[1].toUpperCase() + m[2].replace(/#/g, '♯').replace(/b/g, '♭');
+    const root = parseNote(name);
+    const chord = { deg: '1', q, name, rootPc: root.pc, text: tok };
+    // pcs for playback: spell the chord as if its root were the tonic
+    const s = spell({ deg: '1', q }, name);
+    chord.pcs = s.pcs; chord.bassPc = s.pcs[0]; chord.symbol = tok;
+    if (m[4]) chord.bassPc = parseNote(m[4][0].toUpperCase() + m[4].slice(1).replace(/#/g, '♯').replace(/b/g, '♭')).pc;
+    return chord;
+  }
+  function romanOf(chord, tonic) {
+    const d = degreeOf(chord.name, tonic);
+    const n = +d.match(/\d/)[0];
+    const acc = d.replace(/\d.*/, '');
+    const fam = QUALITIES[chord.q].fam;
+    const num = ['min', 'dim', 'hdim'].includes(fam) ? ROMAN[n - 1].toLowerCase() : ROMAN[n - 1];
+    return acc + num + QUALITIES[chord.q].rn;
+  }
+  const DIATONIC = {
+    major: { 0: ['maj'], 2: ['min'], 4: ['min'], 5: ['maj'], 7: ['maj', 'dom', 'sus'], 9: ['min'], 11: ['dim', 'hdim'] },
+    minor: { 0: ['min'], 2: ['dim', 'hdim'], 3: ['maj'], 5: ['min'], 7: ['maj', 'dom', 'min', 'sus'], 8: ['maj'], 10: ['maj', 'dom'] },
+  };
+  // Chord types that define a change must be written as such (a plain D7 isn't an augmented dominant)
+  const DISTINCT = new Set(['7#5', '7sus4', 'aug', 'mMaj7', 'm6', '6']);
+  function fits(entryChord, input) {
+    if (DISTINCT.has(entryChord.q)) return input.q === entryChord.q;
+    const ef = QUALITIES[entryChord.q].fam, inFam = QUALITIES[input.q].fam;
+    return ef === inFam || (entryChord.q === '' && inFam === 'dom');
+  }
+  function findChanges(chords, tonicPc, mode) {
+    const found = [];
+    for (const ch of CHANGES) {
+      if (ch.mode !== mode || ch.chords.length > chords.length) continue;
+      const sig = ch.chords.map((c) => ({ off: degreeOffset(c.deg).pc, c }));
+      for (let s = 0; s + sig.length <= chords.length; s++) {
+        if (sig.every((e, k) => (chords[s + k].rootPc - tonicPc + 12) % 12 === e.off && fits(e.c, chords[s + k]))) {
+          found.push({ ch, start: s, end: s + sig.length - 1 });
+        }
+      }
+    }
+    return found.sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
+  }
+  function analyze(text, keyChoice = 'detect') {
+    const tokens = text.split(/[\s,|]+/).filter(Boolean);
+    const chords = [], unknown = [];
+    for (const t of tokens) { const c = parseChord(t); if (c) chords.push(c); else unknown.push(t); }
+    if (!chords.length) return { chords, unknown, matches: [] };
+    const candidates = [];
+    for (const mode of ['major', 'minor']) keysFor(mode).forEach((name, i) => candidates.push({ mode, i, name, pc: parseNote(name).pc }));
+    const scored = (keyChoice === 'detect' ? candidates : candidates.filter((k) => `${k.mode}:${k.i}` === keyChoice)).map((k) => {
+      const matches = findChanges(chords, k.pc, k.mode);
+      const covered = new Set(matches.flatMap((m) => Array.from({ length: m.end - m.start + 1 }, (_, j) => m.start + j)));
+      const dia = chords.filter((c) => (DIATONIC[k.mode][(c.rootPc - k.pc + 12) % 12] || []).includes(QUALITIES[c.q].fam)).length;
+      const ends = [chords[0], chords[chords.length - 1]].filter((c) => (c.rootPc - k.pc + 12) % 12 === 0).length;
+      return { k, matches, score: covered.size * 3 + dia + ends * 2 };
+    });
+    const best = scored.reduce((a, b) => (b.score > a.score ? b : a));
+    return { chords, unknown, key: best.k, matches: best.matches, romans: chords.map((c) => romanOf(c, best.k.name)) };
+  }
+  const EXAMPLES = [
+    ['Autumn Leaves', 'Am7 D7 Gmaj7 Cmaj7 F#m7b5 B7 Em'],
+    ['Rhythm bridge', 'E7 A7 D7 G7 C'],
+    ['Hit the Road Jack', 'Am G F E7'],
+    ['Lady Bird ending', 'Cmaj7 Ebmaj7 Abmaj7 Dbmaj7 Cmaj7'],
+  ];
+  function renderAnalyze() {
+    const ex = $('#an-examples');
+    if (!ex.childNodes.length) {
+      ex.append('Try: ');
+      EXAMPLES.forEach(([name, text], i) => {
+        const b = el('button', 'term', name);
+        b.addEventListener('click', () => { $('#an-input').value = text; $('#an-key').value = 'detect'; renderAnalyze(); });
+        ex.append(b, i < EXAMPLES.length - 1 ? ' · ' : '');
+      });
+      const k = $('#an-key');
+      k.append(new Option('Detect key', 'detect'));
+      for (const mode of ['major', 'minor']) keysFor(mode).forEach((n, i) => k.append(new Option(`${n} ${mode}`, `${mode}:${i}`)));
+    }
+    const r = analyze($('#an-input').value, $('#an-key').value);
+    const out = $('#an-result');
+    out.hidden = !r.chords.length;
+    $('#an-unknown').hidden = !r.unknown.length;
+    $('#an-unknown').textContent = r.unknown.length ? `Couldn't read: ${r.unknown.join(', ')}` : '';
+    if (!r.chords.length) return;
+    $('#an-key-line').textContent = `In ${r.key.name} ${r.key.mode}`;
+    const row = $('#an-chords');
+    row.textContent = '';
+    r.chords.forEach((c, i) => {
+      const b = el('span', 'an-chord');
+      b.dataset.i = i;
+      b.append(el('span', 'an-rn', r.romans[i]), el('span', 'an-sym', c.symbol));
+      row.append(b);
+    });
+    const list = $('#an-matches');
+    list.textContent = '';
+    if (!r.matches.length) list.append(el('li', 'empty', 'No changes from the catalogue found in this key. Try choosing the key yourself.'));
+    for (const m of r.matches) {
+      const li = el('li');
+      const b = el('button', 'an-match');
+      b.append(el('span', 'item-name', m.ch.name),
+        el('span', 'item-aka', `${m.ch.aka} · chord${m.end > m.start ? `s ${m.start + 1}–${m.end + 1}` : ` ${m.start + 1}`}`));
+      b.addEventListener('mouseenter', () => markRange(m.start, m.end));
+      b.addEventListener('mouseleave', clearMarks);
+      b.addEventListener('click', () => select(m.ch.id, true));
+      li.append(b);
+      list.append(li);
+    }
+    out._chords = r.chords;
+  }
+  const markRange = (a, b) => { clearMarks(); for (let i = a; i <= b; i++) document.querySelector(`#an-chords [data-i="${i}"]`)?.classList.add('playing'); };
+
+  // ── Pro
+  function openPro() {
+    stop(); hideTerm();
+    renderPro();
+    $('#pro-sheet').hidden = false;
+  }
+  const closePro = () => { $('#pro-sheet').hidden = true; };
+  function renderPro(message) {
+    const owned = state.pro;
+    $('#pro-offer').hidden = owned;
+    $('#pro-owned').hidden = !owned;
+    $('#pro-count').textContent = proCount();
+    const price = window.ChordStore?.price;
+    $('#pro-buy').textContent = price ? `Unlock Pro · ${price}` : 'Unlock Pro';
+    $('#pro-buy').disabled = false;
+    $('#pro-msg').textContent = message || '';
+    $('#pro-msg').hidden = !message;
+  }
+  window.setPro = (on) => {
+    on = !!on;
+    store.set({ pro: on });
+    if (on === state.pro) return;
+    state.pro = on;
+    if (!on && state.view !== 'changes') setView('changes', false);
+    renderList();
+    if (state.view === 'changes') renderDetail();
+    if (!$('#pro-sheet').hidden) renderPro();
+  };
+  async function buyPro() {
+    const b = $('#pro-buy');
+    if (!window.ChordStore) { window.setPro(true); renderPro(); return; } // browser: preview only
+    b.disabled = true;
+    b.textContent = 'Connecting to the App Store…';
+    const r = await window.ChordStore.buy((s) => { if (s === 'found') b.textContent = 'Opening the purchase sheet…'; });
+    if (r.pro) renderPro();
+    else if (r.cancelled) renderPro();
+    else if (r.pending) renderPro('Waiting for approval. Pro unlocks as soon as the purchase is approved.');
+    else if (r.error === 'unavailable') renderPro(`Pro isn't available right now. (${r.detail || 'no detail'})`);
+    else renderPro(`The purchase didn't go through. (${r.error || 'unknown error'})`);
+  }
+  async function restorePro() {
+    if (!window.ChordStore) return;
+    $('#pro-msg').hidden = false;
+    $('#pro-msg').textContent = 'Checking your purchases…';
+    const r = await window.ChordStore.restore();
+    renderPro(r.pro ? null : r.error ? `Couldn't reach the App Store. (${r.error})` : 'No Pro purchase was found for this Apple ID.');
   }
 
   // ── Wiring
   $('#search').addEventListener('input', (e) => { state.query = e.target.value; renderList(); });
-  $('#key-toggle').addEventListener('click', () => { state.showKey = !state.showKey; persist(); renderDetail(); });
-  $('#key-select').addEventListener('change', (e) => { state.key = +e.target.value; persist(); renderDetail(); });
-  $('#play').addEventListener('click', () => ($('#play').dataset.playing ? stop() : play(current())));
-  $('#back').addEventListener('click', () => (history.state?.detail ? history.back() : closeDetail()));
+  $('#key-select').addEventListener('change', (e) => { stop(); state.keyIdx = +e.target.value; persist(); renderDetail(); });
+  $('#play').addEventListener('click', () => ($('#play').dataset.playing ? stop() : playChange(current())));
+  $('#compare').addEventListener('click', () => ($('#compare').dataset.playing ? stop() : playCompare(current())));
+  $('#back').addEventListener('click', () => (history.state?.detail ? history.back() : closeMain()));
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => setView(t.dataset.view)));
+  $('#get-pro').addEventListener('click', openPro);
+  $('#pro-buy').addEventListener('click', buyPro);
+  $('#pro-restore').addEventListener('click', restorePro);
+  $('#pro-later').addEventListener('click', closePro);
+  $('#pro-done').addEventListener('click', closePro);
+  $('#pro-sheet').addEventListener('click', (e) => { if (e.target.id === 'pro-sheet') closePro(); });
+  $('#quiz-play').addEventListener('click', playQuestion);
+  $('#quiz-next').addEventListener('click', () => { newQuestion(); renderQuiz(); playQuestion(); });
+  $('#quiz-open').addEventListener('click', () => select(quiz.q.answer.id, true));
+  $('#quiz-pool').addEventListener('change', (e) => { state.quizPool = e.target.value; newQuestion(); renderQuiz(); });
+  $('#an-input').addEventListener('input', renderAnalyze);
+  $('#an-key').addEventListener('change', renderAnalyze);
+  $('#an-play').addEventListener('click', () => {
+    const chords = $('#an-result')._chords;
+    if (!chords?.length) return;
+    playSegments([{ chords, beat: beatFor(chords.length), onStep: (i) => markRange(i, i) }]);
+    $('#an-play').textContent = '■ Stop';
+  });
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('.term[data-term]');
+    if (t) { e.stopPropagation(); showTerm(t); return; }
+    if (!e.target.closest('#term-card')) hideTerm();
+  });
+  window.addEventListener('scroll', hideTerm, true);
   document.addEventListener('keydown', (e) => {
-    if (e.target.matches('input, select')) return;
+    if (e.key === 'Escape') { hideTerm(); closePro(); return; }
+    if (e.target.matches('input, select') || state.view !== 'changes') return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const items = [...document.querySelectorAll('.item')];
       const i = items.findIndex((b) => b.dataset.id === state.id);
@@ -305,9 +696,8 @@
     } else if (e.key === ' ') { e.preventDefault(); $('#play').click(); }
   });
 
-  renderList();
-  renderDetail();
+  setView('changes', false);
 
   // For the smoke test
-  window.__cc = { spell, QUALITIES, MAJOR_KEYS, MINOR_KEYS, select };
+  window.__cc = { spell, degreeOf, parseChord, analyze, select, setView, MAJOR_KEYS, MINOR_KEYS, QUALITIES, state, voicesFor };
 })();
