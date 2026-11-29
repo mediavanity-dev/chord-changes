@@ -156,6 +156,8 @@ let r = await an('Dm7 G7 Cmaj7');
 check(r.key === 'C major' && r.romans === 'ii7 V7 Imaj7' && r.ids.includes('ii-v-i'), 'Dm7 G7 Cmaj7: C major, ii7 V7 Imaj7, finds ii–V–I');
 r = await an('Am7 D7 Gmaj7 Cmaj7 F#m7b5 B7 Em');
 check(r.key === 'G major' && r.ids[0] === 'relative-cycle' && !r.ids.includes('aug-dominant') && !r.ids.includes('sus-dominant'), 'Autumn Leaves: G major, the cycle into the relative minor first, no false 7♯5/sus matches');
+r = await an('Cmaj7 C°7 Cmaj7');
+check(r.ids.includes('ct-dim'), 'C°7 between Cmaj7s: common-tone diminished (any spelling of the °7)');
 r = await an('C Cmaj7 C7 F');
 check(r.ids.includes('major-cliche-down'), 'C Cmaj7 C7 F: descending line cliché');
 r = await an('Am G F E7');

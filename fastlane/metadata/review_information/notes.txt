@@ -1,0 +1,9 @@
+Chord Changes is a music-theory reference: it explains chord progressions in scale degrees and plays them. No account or sign-in is needed, and the app makes no network requests.
+
+Free: 44 chord changes. Pro (one-time, non-consumable in-app purchase "Chord Changes Pro", com.mediavanity.chordchanges.pro) adds 27 more changes, the Quiz and the Analyzer.
+
+Where to find Pro: tap "Get Pro" at the top of the list, the row at the end of the list ("27 more changes in Pro"), or the Quiz or Analyze tab. "Restore your purchase" is in the same sheet.
+
+To try the features: open any change and tap "Hear it" or "Compare"; tap an underlined word for a definition; choose a key from the key menu to add chord symbols. With Pro, the Analyze tab has example progressions under the text box (for example "Autumn Leaves").
+
+Sound plays through the speaker even with the silent switch on.

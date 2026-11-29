@@ -418,6 +418,7 @@
     if (!only) { $('#play').textContent = '■ Stop'; $('#play').dataset.playing = '1'; }
   }
   function playCompare(ch) {
+    if (!COMPARE[ch.id]) return;
     const [label, spec] = COMPARE[ch.id];
     const plain = parseSpec(spec);
     const now = $('#now');
@@ -530,7 +531,12 @@
       if (ch.mode !== mode || ch.chords.length > chords.length) continue;
       const sig = ch.chords.map((c) => ({ off: degreeOffset(c.deg).pc, c }));
       for (let s = 0; s + sig.length <= chords.length; s++) {
-        if (sig.every((e, k) => (chords[s + k].rootPc - tonicPc + 12) % 12 === e.off && fits(e.c, chords[s + k]))) {
+        if (sig.every((e, k) => {
+          const off = (chords[s + k].rootPc - tonicPc + 12) % 12;
+          // a diminished seventh is symmetrical: any of its four notes can be written as the root
+          const same = e.c.q === 'dim7' ? (off - e.off + 12) % 3 === 0 : off === e.off;
+          return same && fits(e.c, chords[s + k]);
+        })) {
           found.push({ ch, start: s, end: s + sig.length - 1 });
         }
       }
@@ -699,5 +705,5 @@
   setView('changes', false);
 
   // For the smoke test
-  window.__cc = { spell, degreeOf, parseChord, analyze, select, setView, MAJOR_KEYS, MINOR_KEYS, QUALITIES, state, voicesFor };
+  window.__cc = { spell, degreeOf, parseChord, analyze, select, setView, MAJOR_KEYS, MINOR_KEYS, QUALITIES, state, voicesFor, quiz };
 })();

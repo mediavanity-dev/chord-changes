@@ -65,7 +65,13 @@ from `../Alchemy_AppStoreData/`.
 - In-app purchase: https://appstoreconnect.apple.com/apps/6840470261/distribution/iaps/6840479564 (price, availability,
   localization, review screenshot and note entered; "Prepare for Submission" until submitted with the app version)
 
-## Still to do before submission
+## Store listing
 
-Support and privacy pages, listing text, iPhone 6.3" and iPad 13" screenshots,
-App Privacy, age rating, review notes.
+- Text: `fastlane/metadata/` (categories Music + Education, copyright "© 2026 Daniel Jarvis"); review notes in
+  `fastlane/metadata/review_information/notes.txt` are entered on the website with the App Review contact.
+- Screenshots: `npm run build && node scripts/store-screenshots.mjs` writes six iPhone 6.3" (1206×2622) and six
+  iPad 13" (2064×2752) images; check `fastlane/review/contact-sheet-*.png`. Pro features are captioned "with Pro".
+- Upload: `gh workflow run store-listing.yml` (Linux runner, text + screenshots; doesn't submit).
+- Support site: public repo `mediavanity-dev/chord-changes-support` (GitHub Pages,
+  https://mediavanity-dev.github.io/chord-changes-support/), copy in `site/` with SUPPORT_EMAIL as a placeholder.
+- Availability: all countries except China mainland. Release: automatic after approval.

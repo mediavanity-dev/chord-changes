@@ -546,7 +546,7 @@ window.CHANGES = [
   {
     id: 'iii-vi-ii-v', cat: 'turnaround', name: 'iii–vi–ii–V', aka: 'Four falling fifths', mode: 'major',
     summary: 'The turnaround starting on iii, a tonic substitute.',
-    why: 'iii shares 3̂, 5̂ and 7̂ with Imaj7, so it can stand in for the tonic. Starting there makes every root move a falling fifth: 3̂–6̂–2̂–5̂, the longest diatonic chain before reaching I.',
+    why: 'iii shares 3̂, 5̂ and 7̂ with Imaj7, so it can stand in for the tonic. Starting there makes every root move a falling fifth: 3̂–6̂–2̂–5̂ and on to 1̂, four fifths in a row, all diatonic.',
     chords: [
       c('3', 'm7', 'iii7', 'T', 'Diatonic tonic substitute.'),
       c('6', 'm7', 'vi7', 'T', 'Diatonic.'),
@@ -605,7 +605,7 @@ window.CHANGES = [
     ],
   },
   {
-    id: 'blues-sharp-iv', cat: 'blues', name: 'Blues ♯iv°7', aka: 'IV7–♯iv°7–I⁶₄', mode: 'major',
+    id: 'blues-sharp-iv', cat: 'blues', name: 'Blues ♯iv°7', aka: 'IV7–♯iv°7–I7/5', mode: 'major',
     summary: 'A diminished chord carries the bass from 4̂ to 5̂ in bars 6 and 7.',
     why: 'The bass rises chromatically 4̂–♯4̂–5̂, and the return to the tonic is voiced with 5̂ in the bass. ♯iv°7 is a rootless V7♭9 of V, so it points at 5̂, and the tonic arrives over that note.',
     chords: [
