@@ -144,6 +144,8 @@
   .fine { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
   .fine button { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-size: 13px; }
 
+  select.btn { -webkit-appearance: none; appearance: none; padding-right: 26px; background-repeat: no-repeat; background-position: right 10px center; background-size: 9px 6px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6'%3E%3Cpath d='M.5.5l4 4 4-4' fill='none' stroke='%238a8178' stroke-width='1.4'/%3E%3C/svg%3E"); }
   button, select, input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
   @media (max-width: 760px) {
@@ -180,10 +182,12 @@
     #view-changes .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
       background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       border-top: 1px solid var(--faint); }
-    #view-changes .ctl-row { flex-wrap: nowrap; }
+    #view-changes .ctl-row { flex-wrap: nowrap; gap: 5px; }
+    #view-changes .ctl-row .btn { padding-left: 11px; padding-right: 11px; font-size: 15px; }
     .btn { font-size: 16px; padding: 9px 14px; min-height: 42px; }
     #play { flex: 1 0 auto; }
-    #key-select { min-width: 0; flex: 0 1 auto; }
+    #view-changes .ctl-row select.btn { min-width: 0; flex: 0 1 auto; padding-left: 9px; padding-right: 20px; background-position: right 7px center; }
+    #view-changes #sound-select { flex-shrink: 0; }
 
     h3 { margin-top: 36px; }
     .src { grid-template-columns: 80px 1fr; gap: 12px; }
@@ -227,6 +231,7 @@
             <button id="play" class="btn primary">▶ Hear it</button>
             <button id="compare" class="btn" title="Hear the plain version, then this change">Compare</button>
             <select id="key-select" class="btn" aria-label="Key"></select>
+            <select id="sound-select" class="btn" aria-label="Sound"><option value="piano">Piano</option><option value="guitar">Guitar</option></select>
           </div>
         </div>
 

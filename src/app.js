@@ -108,8 +108,9 @@
     query: '',
     pro: isNative ? saved.pro === true : !freePreview,
     quizPool: 'all',
+    sound: saved.sound === 'guitar' ? 'guitar' : 'piano',
   };
-  const persist = () => store.set({ id: state.id, keyIdx: state.keyIdx });
+  const persist = () => store.set({ id: state.id, keyIdx: state.keyIdx, sound: state.sound });
 
   const isProChange = (ch) => PRO_CATEGORIES.has(ch.cat);
   const usable = (ch) => state.pro || !isProChange(ch);
@@ -377,6 +378,79 @@
     }
     lp.connect(g).connect(a.destination);
   }
+  // Guitar: a plucked string (Karplus-Strong with an allpass for exact tuning), rendered once per
+  // note into a buffer, then strummed low to high through a small "body" (resonances, no samples).
+  const strings = new Map();
+  function pluck(midi) {
+    const a = audio();
+    const key = midi + '@' + a.sampleRate;
+    if (strings.has(key)) return strings.get(key);
+    const sr = a.sampleRate, f = 440 * Math.pow(2, (midi - 69) / 12);
+    const P = sr / f;                               // loop length in samples
+    const N = Math.floor(P - 0.5 - 0.1);            // delay line; the rest is the averager (½) and the allpass
+    const d = P - 0.5 - N, C = (1 - d) / (1 + d);
+    const t60 = 4.2 - (midi - 40) * 0.07;           // low strings ring longer
+    const rho = Math.pow(10, -3 / (Math.max(1.2, t60) * f));
+    const len = Math.floor(sr * 4);
+    const buf = a.createBuffer(1, len, sr), out = buf.getChannelData(0);
+    // Excitation: soft noise (a fingertip, not a pick), combed at a plucking point an eighth along the string.
+    const line = new Float32Array(N), pos = Math.max(1, Math.round(N * 0.13));
+    let lp = 0;
+    for (let i = 0; i < N; i++) { lp += 0.45 * ((Math.random() * 2 - 1) - lp); line[i] = lp; }
+    for (let i = N - 1; i >= pos; i--) line[i] -= line[i - pos];
+    let idx = 0, prev = 0, apX = 0, apY = 0, peak = 0;
+    for (let n = 0; n < len; n++) {
+      const y = line[idx];
+      out[n] = y;
+      const avg = rho * 0.5 * (y + prev); prev = y;
+      const ap = C * avg + apX - C * apY; apX = avg; apY = ap;
+      line[idx] = ap;
+      if (++idx === N) idx = 0;
+      if (n < sr * 0.1) peak = Math.max(peak, Math.abs(y));
+    }
+    const norm = peak ? 0.9 / peak : 1;
+    for (let n = 0; n < len; n++) out[n] *= norm;
+    strings.set(key, buf);
+    return buf;
+  }
+  let guitarIn = null;
+  function guitarBody() {
+    const a = audio();
+    if (guitarIn && guitarIn.context === a) return guitarIn;
+    const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 75;
+    const air = a.createBiquadFilter(); air.type = 'peaking'; air.frequency.value = 105; air.Q.value = 2; air.gain.value = 5;
+    const top = a.createBiquadFilter(); top.type = 'peaking'; top.frequency.value = 220; top.Q.value = 1.5; top.gain.value = 3;
+    const mid = a.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 900; mid.Q.value = 0.8; mid.gain.value = -3;
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4800;
+    hp.connect(air).connect(top).connect(mid).connect(lp).connect(a.destination);
+    guitarIn = hp;
+    return guitarIn;
+  }
+  function string(midi, t, dur, gainVal) {
+    const a = audio();
+    const src = a.createBufferSource(); src.buffer = pluck(midi);
+    const g = a.createGain();
+    g.gain.setValueAtTime(gainVal, t);
+    g.gain.setValueAtTime(gainVal, t + dur);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);   // fingers damp the strings
+    src.connect(g).connect(guitarBody());
+    src.start(t); src.stop(t + dur + 0.15);
+    oscs.push(src);
+  }
+  function strum(v, t, dur) {
+    // Guitar range: low E (E2) upward; a down-strum, string by string, a little uneven like a hand.
+    let bass = v.bass; while (bass < 40) bass += 12;
+    const notes = [bass, ...v.upper.filter((m) => m !== bass)].sort((x, y) => x - y);
+    notes.forEach((m, i) => {
+      const at = t + i * 0.016 + Math.random() * 0.004;
+      string(m, at, Math.max(0.1, dur - (at - t)), (i === 0 ? 0.3 : 0.22) * (0.9 + Math.random() * 0.2));
+    });
+  }
+  function chordAt(v, t, dur) {
+    if (state.sound === 'guitar') return strum(v, t, dur);
+    note(v.bass, t, dur, 0.16);
+    v.upper.forEach((m) => note(m, t, dur, 0.09));
+  }
   const clearMarks = () => document.querySelectorAll('.playing').forEach((b) => b.classList.remove('playing'));
   function stop() {
     timers.forEach(clearTimeout); timers = [];
@@ -400,8 +474,7 @@
         const s = c.pcs ? c : spell(c, seg.tonic);
         const v = voice(s.pcs, s.bassPc, prev); prev = v.upper;
         const dur = seg.beat * (seg.single ? 1.4 : (c.bars || 1));
-        note(v.bass, t, dur, 0.16);
-        v.upper.forEach((m) => note(m, t, dur, 0.09));
+        chordAt(v, t, dur);
         if (seg.onStep) timers.push(setTimeout(() => seg.onStep(i), ms));
         t += dur; ms += dur * 1000;
       });
@@ -665,6 +738,8 @@
   // ── Wiring
   $('#search').addEventListener('input', (e) => { state.query = e.target.value; renderList(); });
   $('#key-select').addEventListener('change', (e) => { stop(); state.keyIdx = +e.target.value; persist(); renderDetail(); });
+  $('#sound-select').value = state.sound;
+  $('#sound-select').addEventListener('change', (e) => { stop(); state.sound = e.target.value === 'guitar' ? 'guitar' : 'piano'; persist(); });
   $('#play').addEventListener('click', () => ($('#play').dataset.playing ? stop() : playChange(current())));
   $('#compare').addEventListener('click', () => ($('#compare').dataset.playing ? stop() : playCompare(current())));
   $('#back').addEventListener('click', () => (history.state?.detail ? history.back() : closeMain()));
