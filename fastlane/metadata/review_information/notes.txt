@@ -1,9 +1,18 @@
-Chord Changes is a music-theory reference: it explains chord progressions in scale degrees and plays them. No account or sign-in is needed, and the app makes no network requests.
+1. HOW TO USE THE APP (typical flow and paid content)
+Launch the app: the list of chord changes appears (on iPad, the list on the left and the first change on the right). Tap a change, for example "Deceptive cadence". Its page shows the chords as Roman numerals, why the change works and where each chord comes from. Tap "Hear it" to play it, or "Compare" to hear the plain version and then the change. Choose a key from the key menu ("No key") to add chord symbols. Tap any underlined word for a short definition.
+Paid content: the free version has 44 changes. The one-time, non-consumable in-app purchase "Chord Changes Pro" (com.mediavanity.chordchanges.pro) adds 27 more changes, the Quiz and the Analyzer. To reach it, tap "Get Pro" at the top of the list, the row at the end of the list ("27 more changes in Pro..."), or the Quiz or Analyze tab. The sheet has "Unlock Pro" and "Restore your purchase". After purchase, the Quiz tab plays a change ("Listen") and asks for its name; the Analyze tab has example progressions under the text box (for example "Autumn Leaves").
 
-Free: 44 chord changes. Pro (one-time, non-consumable in-app purchase "Chord Changes Pro", com.mediavanity.chordchanges.pro) adds 27 more changes, the Quiz and the Analyzer.
+2. PURPOSE AND AUDIENCE
+A music-theory reference for musicians, students and teachers: it explains the common chord progressions of classical, jazz, blues and pop music in scale degrees and lets you hear them.
 
-Where to find Pro: tap "Get Pro" at the top of the list, the row at the end of the list ("27 more changes in Pro"), or the Quiz or Analyze tab. "Restore your purchase" is in the same sheet.
+3. SETUP, LOGINS AND SAMPLE FILES
+None. No account or sign-in, no setup, no sample files.
 
-To try the features: open any change and tap "Hear it" or "Compare"; tap an underlined word for a definition; choose a key from the key menu to add chord symbols. With Pro, the Analyze tab has example progressions under the text box (for example "Autumn Leaves").
+4. EXTERNAL SERVICES
+None. The app makes no network requests; only Apple's StoreKit is used for the in-app purchase. Sound is generated on the device.
 
-Sound plays through the speaker even with the silent switch on.
+5. REGIONAL DIFFERENCES
+None. The app works the same everywhere (English only).
+
+6. REGULATED INDUSTRIES AND THIRD-PARTY MATERIAL
+Not applicable. All explanations were written for the app; song titles are mentioned only as examples of where a progression is heard, with no recordings, lyrics or sheet music.

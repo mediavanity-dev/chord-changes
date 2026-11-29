@@ -63,7 +63,11 @@ from `../Alchemy_AppStoreData/`.
 - App record: https://appstoreconnect.apple.com/apps/6840470261 (SKU `chordchanges`), created 2026-11-28
 - TestFlight: https://appstoreconnect.apple.com/apps/6840470261/testflight/ios (internal group "Team", automatic distribution)
 - In-app purchase: https://appstoreconnect.apple.com/apps/6840470261/distribution/iaps/6840479564 (price, availability,
-  localization, review screenshot and note entered; "Prepare for Submission" until submitted with the app version)
+  localization, review screenshot and note entered)
+- Submitted 2026-11-28: version 1.0 (build 3) and Pro in one submission, Waiting for Review, automatic release.
+- The listing upload stops with "No data" until the App Review contact is saved on the version page; after that,
+  `gh workflow run store-listing.yml -f screenshots_only=true` uploads the screenshots.
+- Next version: bump MARKETING_VERSION (twice in project.pbxproj) before the next upload; the 1.0 train closes on approval.
 
 ## Store listing
 
