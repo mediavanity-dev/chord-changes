@@ -331,8 +331,10 @@
   // ── Audio: a soft electric-piano-ish synth with smooth voice leading
   let ctx = null, timers = [], oscs = [];
   function audio() {
+    // iOS 17+: without this the web view plays Web Audio as "ambient", which the silent switch mutes.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older WebKit */ }
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume();
     return ctx;
   }
   function voice(pcs, bassPc, prev) {
