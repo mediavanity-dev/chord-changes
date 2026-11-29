@@ -119,6 +119,13 @@
   .an-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 26px 0 10px; }
   .an-examples { font-size: 13.5px; color: var(--muted); margin: 0; }
   .an-key { font: 400 19px/1.5 var(--serif); margin: 30px 0 12px; }
+  .an-help { max-width: 560px; margin: 28px 0 0; font-size: 13.5px; color: var(--muted); }
+  .an-help summary { cursor: pointer; width: fit-content; }
+  .an-help p { margin: 10px 0; line-height: 1.5; }
+  .an-help-table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+  .an-help-table td { padding: 6px 10px 6px 0; border-top: 1px solid var(--faint); vertical-align: top; }
+  .an-help-table td:first-child { white-space: nowrap; color: var(--ink); }
+  .an-forms { font-variant-numeric: tabular-nums; }
   .an-chords { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
   .an-chord { display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 10px 10px 8px; border: 1px solid var(--faint); border-radius: 10px; background: var(--panel); }
   .an-chord.playing { border-color: var(--accent); background: var(--accent-soft); }
@@ -288,6 +295,12 @@
           <h3>Changes found</h3>
           <ul class="an-matches" id="an-matches"></ul>
         </div>
+        <details class="an-help" id="an-help">
+          <summary>How to type chords</summary>
+          <p>Write the root as a capital letter, with # or b for sharps and flats (F#, Bb). Put spaces, commas or bars between chords. Add a bass note after a slash: C/E, D7/F#.</p>
+          <table class="an-help-table"><tbody id="an-help-rows"></tbody></table>
+          <p>Extensions are read as the seventh chord underneath them: C9 counts as C7, Cmaj9 as Cmaj7. Augmented sixth chords: type the dominant seventh that sounds the same (A♭7 for the German sixth in C minor).</p>
+        </details>
       </section>
     </div>
   </main>

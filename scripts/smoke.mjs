@@ -97,6 +97,24 @@ check(await sp('neapolitan', '♭II⁶', 'C') === 'D♭/F: D♭ F A♭', 'Neapol
 check(await page.evaluate(() => [['C♭', 'C'], ['A♭', 'C'], ['F♯', 'C'], ['B', 'E♭']].map(([n, k]) => window.__cc.degreeOf(n, k)).join(' ')) === '♭1̂ ♭6̂ ♯4̂ ♯5̂',
   'scale degrees: C♭ ♭1̂, A♭ ♭6̂, F♯ ♯4̂ in C; B is ♯5̂ in E♭');
 
+// "How to type chords": every listed spelling reads as its chord type; C/E keeps its bass
+const helpBad = await page.evaluate(() => window.__cc.CHORD_HELP.flatMap(([, q, forms]) =>
+  forms.split(' · ').filter((f) => window.__cc.parseChord(f)?.q !== q).map((f) => `${f}→${window.__cc.parseChord(f)?.q}`)));
+check(!helpBad.length, 'every spelling in How to type chords parses as listed' + (helpBad.length ? ': ' + helpBad.join(', ') : ''));
+check(await page.evaluate(() => { const c = window.__cc.parseChord('C6/9'), e = window.__cc.parseChord('C/E'); return c.q === '6' && c.bassPc === 0 && e.bassPc === 4; }), 'C6/9 is a 6/9 chord, C/E has E in the bass');
+check(await page.evaluate(() => window.__cc.parseChord('Csus2') === null), 'Csus2 is reported as unreadable, not misread');
+
+const gerFound = await page.evaluate(() => window.__cc.analyze('Ab7 Cm/G G7 Cm').matches.map((m) => m.ch?.id || m.id || m.change?.id));
+check(JSON.stringify(gerFound).includes('german6'), 'the reference tip holds: Ab7 Cm/G G7 finds the German sixth (' + JSON.stringify(gerFound) + ')');
+
+// Guitar: the plucked string is in tune across its range
+const worstCents = await page.evaluate(() => { let worst = 0; for (const m of [40, 47, 52, 59, 64, 71, 76]) {
+  const sr = 48000, x = window.__cc.renderString(sr, m, 0.5), f = 440 * 2 ** ((m - 69) / 12), P = sr / f, s = x.subarray(4800, 20000);
+  const ac = (L) => { let c = 0; for (let i = 0; i < s.length - L; i++) c += s[i] * s[i + L]; return c; };
+  let bl = 0, best = -1e9; for (let L = Math.floor(P * 0.95); L <= Math.ceil(P * 1.05); L++) { const c = ac(L); if (c > best) { best = c; bl = L; } }
+  const a = ac(bl - 1), b = ac(bl), c = ac(bl + 1); worst = Math.max(worst, Math.abs(1200 * Math.log2(sr / (bl + 0.5 * (a - c) / (a - 2 * b + c)) / f))); } return worst; });
+check(worstCents < 3, `guitar strings in tune (worst ${worstCents.toFixed(2)} cents)`);
+
 // Voice grid for V7–I in C: the leading tone resolves 7̂→1̂ by half step
 await page.click('.item[data-id="authentic"]');
 const grid = await page.$$eval('#voices .vcell', (cs) => cs.map((c) => c.textContent + (c.classList.contains('half') ? '*' : '')));

@@ -378,72 +378,127 @@
     }
     lp.connect(g).connect(a.destination);
   }
-  // Guitar: a plucked string (Karplus-Strong with an allpass for exact tuning), rendered once per
-  // note into a buffer, then strummed low to high through a small "body" (resonances, no samples).
-  const strings = new Map();
-  function pluck(midi) {
-    const a = audio();
-    const key = midi + '@' + a.sampleRate;
-    if (strings.has(key)) return strings.get(key);
-    const sr = a.sampleRate, f = 440 * Math.pow(2, (midi - 69) / 12);
-    const P = sr / f;                               // loop length in samples
-    const N = Math.floor(P - 0.5 - 0.1);            // delay line; the rest is the averager (½) and the allpass
-    const d = P - 0.5 - N, C = (1 - d) / (1 + d);
-    const t60 = 4.2 - (midi - 40) * 0.07;           // low strings ring longer
-    const rho = Math.pow(10, -3 / (Math.max(1.2, t60) * f));
-    const len = Math.floor(sr * 4);
-    const buf = a.createBuffer(1, len, sr), out = buf.getChannelData(0);
-    // Excitation: soft noise (a fingertip, not a pick), combed at a plucking point an eighth along the string.
-    const line = new Float32Array(N), pos = Math.max(1, Math.round(N * 0.13));
-    let lp = 0;
-    for (let i = 0; i < N; i++) { lp += 0.45 * ((Math.random() * 2 - 1) - lp); line[i] = lp; }
+  // Guitar: a plucked string (Karplus-Strong), rendered once per note into a buffer, then strummed
+  // low to high, spread a little across the stereo field, through a wooden body and a small room.
+  // No samples: the string, the body's resonances and the room are all computed.
+  //
+  // renderString is pure (sample rate, MIDI note → samples) so its tuning can be tested.
+  function renderString(sr, midi, seconds = 4) {
+    const f = 440 * Math.pow(2, (midi - 69) / 12), w = 2 * Math.PI * f / sr;
+    // Inside the loop: the classic two-point average, then a one-pole low-pass that takes the edge off
+    // the highs as the note rings (the warmth of a nylon or worn string). Low strings get the darkest filter.
+    const g = Math.min(0.88, 0.6 + (midi - 40) * 0.008);
+    const lpDelay = Math.atan2((1 - g) * Math.sin(w), 1 - (1 - g) * Math.cos(w)) / w;
+    const lpGain = g / Math.hypot(1 - (1 - g) * Math.cos(w), (1 - g) * Math.sin(w));
+    const P = sr / f - 0.5 - lpDelay;               // what's left for the delay line and the tuning allpass
+    const N = Math.floor(P - 0.1), d = P - N, C = (1 - d) / (1 + d);
+    const t60 = Math.max(1.4, 4.6 - (midi - 40) * 0.075);   // low strings ring longer
+    const rho = Math.min(0.99995, Math.pow(10, -3 / (t60 * f)) / (lpGain * Math.cos(w / 2)));
+    const len = Math.floor(sr * seconds), out = new Float32Array(len);
+    // Excitation: soft noise (the flesh of a finger, not a pick), combed at the plucking point.
+    const line = new Float32Array(N), pos = Math.max(1, Math.round(N * 0.18));
+    let e = 0;
+    for (let i = 0; i < N; i++) { e += 0.28 * ((Math.random() * 2 - 1) - e); line[i] = e; }
     for (let i = N - 1; i >= pos; i--) line[i] -= line[i - pos];
-    let idx = 0, prev = 0, apX = 0, apY = 0, peak = 0;
+    let idx = 0, prev = 0, lp = 0, apX = 0, apY = 0, peak = 0;
     for (let n = 0; n < len; n++) {
       const y = line[idx];
       out[n] = y;
-      const avg = rho * 0.5 * (y + prev); prev = y;
-      const ap = C * avg + apX - C * apY; apX = avg; apY = ap;
+      const avg = 0.5 * (y + prev); prev = y;
+      lp += g * (avg - lp);
+      const v = rho * lp;
+      const ap = C * v + apX - C * apY; apX = v; apY = ap;
       line[idx] = ap;
       if (++idx === N) idx = 0;
       if (n < sr * 0.1) peak = Math.max(peak, Math.abs(y));
     }
-    const norm = peak ? 0.9 / peak : 1;
-    for (let n = 0; n < len; n++) out[n] *= norm;
-    strings.set(key, buf);
-    return buf;
+    if (peak) for (let n = 0; n < len; n++) out[n] *= 0.9 / peak;
+    return out;
+  }
+  const strings = new Map();
+  function pluck(midi) {
+    const a = audio(), key = midi + '@' + a.sampleRate;
+    if (!strings.has(key)) {
+      const data = renderString(a.sampleRate, midi);
+      const buf = a.createBuffer(1, data.length, a.sampleRate);
+      buf.getChannelData(0).set(data);
+      strings.set(key, buf);
+    }
+    return strings.get(key);
+  }
+  // The body and room as one impulse response: the guitar's main wood and air resonances (decaying
+  // sines), then a short, soft room tail that differs left and right for width.
+  function bodyResponse(a) {
+    const sr = a.sampleRate, len = Math.floor(sr * 1.6), ir = a.createBuffer(2, len, sr);
+    const modes = [[98, 1, 0.09], [204, 0.85, 0.07], [252, 0.5, 0.05], [395, 0.38, 0.035], [520, 0.3, 0.03],
+      [690, 0.2, 0.022], [980, 0.12, 0.016], [1450, 0.06, 0.01]];
+    for (let ch = 0; ch < 2; ch++) {
+      const x = ir.getChannelData(ch);
+      for (const [f, amp, tau] of modes) {
+        const ff = f * (1 + (ch ? 0.012 : -0.012)), end = Math.min(len, Math.floor(sr * tau * 7));
+        for (let n = 0; n < end; n++) x[n] += amp * Math.exp(-n / (sr * tau)) * Math.sin(2 * Math.PI * ff * n / sr);
+      }
+      let r = 0;
+      const start = Math.floor(sr * (ch ? 0.014 : 0.011));
+      for (let n = start; n < len; n++) {
+        r += 0.3 * ((Math.random() * 2 - 1) - r);
+        const t = (n - start) / sr;
+        x[n] += 0.9 * r * Math.exp(-t / 0.32) * Math.min(1, t / 0.02);
+      }
+      let energy = 0;
+      for (let n = 0; n < len; n++) energy += x[n] * x[n];
+      const k = 1 / Math.sqrt(energy);
+      for (let n = 0; n < len; n++) x[n] *= k;
+    }
+    return ir;
   }
   let guitarIn = null;
-  function guitarBody() {
+  function guitarBus() {
     const a = audio();
     if (guitarIn && guitarIn.context === a) return guitarIn;
-    const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 75;
-    const air = a.createBiquadFilter(); air.type = 'peaking'; air.frequency.value = 105; air.Q.value = 2; air.gain.value = 5;
-    const top = a.createBiquadFilter(); top.type = 'peaking'; top.frequency.value = 220; top.Q.value = 1.5; top.gain.value = 3;
-    const mid = a.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 900; mid.Q.value = 0.8; mid.gain.value = -3;
-    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4800;
-    hp.connect(air).connect(top).connect(mid).connect(lp).connect(a.destination);
-    guitarIn = hp;
-    return guitarIn;
+    const bus = a.createGain();
+    const out = a.createDynamicsCompressor();
+    out.threshold.value = -16; out.ratio.value = 3; out.attack.value = 0.01; out.release.value = 0.25;
+    out.connect(a.destination);
+    // Dry: the string as heard close up, with the very top rolled off.
+    const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70;
+    const warm = a.createBiquadFilter(); warm.type = 'lowshelf'; warm.frequency.value = 250; warm.gain.value = 4;
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.5;
+    const dry = a.createGain(); dry.gain.value = 0.75;
+    bus.connect(hp).connect(warm).connect(lp).connect(dry).connect(out);
+    // Wet: through the body and the room.
+    const conv = a.createConvolver(); conv.normalize = false; conv.buffer = bodyResponse(a);
+    const wet = a.createGain(); wet.gain.value = 0.55;
+    hp.connect(conv).connect(wet).connect(out);
+    guitarIn = bus;
+    return bus;
   }
-  function string(midi, t, dur, gainVal) {
+  function string(midi, t, dur, gainVal, pan) {
     const a = audio();
     const src = a.createBufferSource(); src.buffer = pluck(midi);
     const g = a.createGain();
     g.gain.setValueAtTime(gainVal, t);
     g.gain.setValueAtTime(gainVal, t + dur);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);   // fingers damp the strings
-    src.connect(g).connect(guitarBody());
-    src.start(t); src.stop(t + dur + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.15);   // fingers damp the strings
+    let node = src.connect(g);
+    if (a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = pan; node = node.connect(p); }
+    node.connect(guitarBus());
+    src.start(t); src.stop(t + dur + 0.2);
     oscs.push(src);
   }
   function strum(v, t, dur) {
-    // Guitar range: low E (E2) upward; a down-strum, string by string, a little uneven like a hand.
+    // Guitar range: low E (E2) upward. A guitar chord rings on five or six strings, so the root is
+    // doubled an octave up when there's room. Down-strum, string by string, a little uneven like a hand.
     let bass = v.bass; while (bass < 40) bass += 12;
-    const notes = [bass, ...v.upper.filter((m) => m !== bass)].sort((x, y) => x - y);
+    const upper = v.upper.filter((m) => m !== bass);
+    const notes = [bass, ...upper];
+    if (notes.length < 6 && bass + 12 < Math.min(...upper) && !upper.includes(bass + 12)) notes.push(bass + 12);
+    notes.sort((x, y) => x - y);
+    const lvl = 0.2 * Math.sqrt(4 / notes.length);
     notes.forEach((m, i) => {
-      const at = t + i * 0.016 + Math.random() * 0.004;
-      string(m, at, Math.max(0.1, dur - (at - t)), (i === 0 ? 0.3 : 0.22) * (0.9 + Math.random() * 0.2));
+      const at = t + i * 0.018 + Math.random() * 0.005;
+      const pan = -0.3 + 0.6 * (i / Math.max(1, notes.length - 1));
+      string(m, at, Math.max(0.1, dur - (at - t)), lvl * (i === 0 ? 1.2 : 1) * (0.9 + Math.random() * 0.2), pan);
     });
   }
   function chordAt(v, t, dur) {
@@ -563,11 +618,12 @@
   const SUFFIX = [
     [/^(maj7|maj9|maj13|ma7|M7|M9|Δ7?|Δ9)$/, 'maj7'], [/^(|M|maj|add9|add2)$/, ''], [/^(6|69|6\/9)$/, '6'],
     [/^(m|min|-)$/, 'm'], [/^(m|min|-)(7|9|11|13)$/, 'm7'], [/^(m|min|-)(6|69)$/, 'm6'],
-    [/^(m|min|-)\(?(maj7|M7|Δ7?)\)?$/, 'mMaj7'], [/^(m7b5|m7♭5|ø7?|-7b5|min7b5|⌀7?)$/, 'm7b5'],
+    [/^(m|min|-)\(?(maj7|M7|Δ7?)\)?$/, 'mMaj7'], [/^(m7b5|m7♭5|m7\((b5|♭5)\)|ø7?|-7b5|-7♭5|min7b5|⌀7?)$/, 'm7b5'],
     [/^(dim|°|o)$/, 'dim'], [/^(dim7|°7|o7)$/, 'dim7'], [/^(aug|\+)$/, 'aug'], [/^(7#5|7♯5|\+7|aug7|7\+)$/, '7#5'],
-    [/^(7sus4?|9sus4?|13sus4?|sus4?|sus2)$/, '7sus4'], [/^(7|9|11|13).*(b9|♭9).*$/, '7b9'], [/^(7|9|11|13)(.*)$/, '7'],
+    [/^(7sus4?|9sus4?|13sus4?|sus4?)$/, '7sus4'], [/^(7|9|11|13).*(b9|♭9).*$/, '7b9'], [/^(7|9|11|13)(.*)$/, '7'],
   ];
   function parseChord(tok) {
+    tok = tok.replace(/6\/9$/, '69');   // C6/9 is a chord name, not a slash chord
     const m = tok.match(/^([A-Ga-g])([#b♯♭]*)([^/]*)(?:\/([A-Ga-g][#b♯♭]*))?$/);
     if (!m) return null;
     const q = (SUFFIX.find(([re]) => re.test(m[3])) || [])[1];
@@ -641,7 +697,35 @@
     ['Hit the Road Jack', 'Am G F E7'],
     ['Lady Bird ending', 'Cmaj7 Ebmaj7 Abmaj7 Dbmaj7 Cmaj7'],
   ];
+  // "How to type chords": every spelling here is checked against parseChord by the smoke test.
+  const CHORD_HELP = [
+    ['major', '', 'C · CM · Cmaj'],
+    ['minor', 'm', 'Cm · Cmin · C-'],
+    ['diminished', 'dim', 'Cdim · C° · Co'],
+    ['augmented', 'aug', 'Caug · C+'],
+    ['major 6', '6', 'C6 · C69 · C6/9'],
+    ['minor 6', 'm6', 'Cm6 · Cm69'],
+    ['dominant 7', '7', 'C7 · C9 · C11 · C13 · C7#9 · C7alt'],
+    ['dominant 7♭9', '7b9', 'C7b9 · C7(b9) · C13b9'],
+    ['augmented 7', '7#5', 'C7#5 · C+7 · Caug7'],
+    ['7sus4', '7sus4', 'C7sus4 · C9sus4 · Csus4 · Csus'],
+    ['major 7', 'maj7', 'Cmaj7 · CM7 · CΔ7 · Cmaj9'],
+    ['minor 7', 'm7', 'Cm7 · C-7 · Cmin7 · Cm9 · Cm11'],
+    ['minor-major 7', 'mMaj7', 'Cm(maj7) · CmM7 · C-Δ7'],
+    ['half-diminished', 'm7b5', 'Cm7b5 · Cm7(b5) · Cø · C-7b5'],
+    ['diminished 7', 'dim7', 'Cdim7 · C°7 · Co7'],
+  ];
+  function renderChordHelp() {
+    const body = $('#an-help-rows');
+    if (body.childNodes.length) return;
+    for (const [name, , forms] of CHORD_HELP) {
+      const tr = el('tr');
+      tr.append(el('td', null, name), el('td', 'an-forms', forms));
+      body.append(tr);
+    }
+  }
   function renderAnalyze() {
+    renderChordHelp();
     const ex = $('#an-examples');
     if (!ex.childNodes.length) {
       ex.append('Try: ');
@@ -658,7 +742,8 @@
     const out = $('#an-result');
     out.hidden = !r.chords.length;
     $('#an-unknown').hidden = !r.unknown.length;
-    $('#an-unknown').textContent = r.unknown.length ? `Couldn't read: ${r.unknown.join(', ')}` : '';
+    $('#an-unknown').textContent = r.unknown.length ? `Couldn't read: ${r.unknown.join(', ')}. See how to type chords below.` : '';
+    if (r.unknown.length) $('#an-help').open = true;
     if (!r.chords.length) return;
     $('#an-key-line').textContent = `In ${r.key.name} ${r.key.mode}`;
     const row = $('#an-chords');
@@ -782,5 +867,5 @@
   setView('changes', false);
 
   // For the smoke test
-  window.__cc = { spell, degreeOf, parseChord, analyze, select, setView, MAJOR_KEYS, MINOR_KEYS, QUALITIES, state, voicesFor, quiz };
+  window.__cc = { spell, degreeOf, parseChord, analyze, select, setView, MAJOR_KEYS, MINOR_KEYS, QUALITIES, state, voicesFor, quiz, renderString, CHORD_HELP };
 })();
