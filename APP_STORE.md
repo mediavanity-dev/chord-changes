@@ -64,10 +64,13 @@ from `../Alchemy_AppStoreData/`.
 - TestFlight: https://appstoreconnect.apple.com/apps/6840470261/testflight/ios (internal group "Team", automatic distribution)
 - In-app purchase: https://appstoreconnect.apple.com/apps/6840470261/distribution/iaps/6840479564 (price, availability,
   localization, review screenshot and note entered)
-- Submitted 2026-11-28: version 1.0 (build 3) and Pro in one submission, Waiting for Review, automatic release.
+- Submitted 2026-11-28 as 1.0 (build 3); removed from review 2026-11-29, renamed to 1.1 (allowed before the first
+  release) and resubmitted with build 6 (guitar sound, chord-typing guide, silent-switch fix) and Pro. Automatic release.
+- The guitar is synthesized (Karplus-Strong string, body resonances and room as a convolver); its tuning is checked by
+  the smoke test. Phone control row is tight at 375 points: Hear it, Compare, key menu, sound menu.
 - The listing upload stops with "No data" until the App Review contact is saved on the version page; after that,
   `gh workflow run store-listing.yml -f screenshots_only=true` uploads the screenshots.
-- Next version: bump MARKETING_VERSION (twice in project.pbxproj) before the next upload; the 1.0 train closes on approval.
+- Next version: bump MARKETING_VERSION (twice in project.pbxproj, now 1.1) before the next upload; the 1.1 train closes on approval.
 
 ## Store listing
 
