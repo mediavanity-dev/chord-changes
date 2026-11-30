@@ -56,7 +56,7 @@ Pro items are hidden in free, with one upgrade row at the end of the list; Quiz 
 4. The build appears in TestFlight 5 to 30 minutes after "Upload succeeded".
 
 Secrets `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`: set 2026-11-28 with `gh secret set`
-from `../Alchemy_AppStoreData/`.
+from `../_AppStoreData/`.
 
 ## App Store Connect
 
