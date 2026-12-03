@@ -1,7 +1,7 @@
 {
   "name": "chord-changes",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.2.0",
   "description": "Chord Changes: a guide to the chord movements of tonal, jazz, blues and pop harmony",
   "type": "module",
   "scripts": {
