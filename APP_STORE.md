@@ -64,6 +64,10 @@ from `../_AppStoreData/`.
 - TestFlight: https://appstoreconnect.apple.com/apps/6840470261/testflight/ios (internal group "Team", automatic distribution)
 - In-app purchase: https://appstoreconnect.apple.com/apps/6840470261/distribution/iaps/6840479564 (price, availability,
   localization, review screenshot and note entered)
+- Free Pro codes (2026-12-03): offer "Free Pro gift" on the Pro purchase, Offer Codes section, free, every customer,
+  175 regions; 500 one-time codes (Apple's minimum batch) expiring 2027-05-31, CSV from the Download link there.
+  Redeem at https://apps.apple.com/redeem?ctx=offercodes&id=6840470261&code=CODE or App Store > account > Redeem Gift
+  Card or Code. No app change needed: AppPlugin's Transaction.updates / currentEntitlements turn Pro on.
 - Submitted 2026-11-28 as 1.0 (build 3); removed from review 2026-11-29, renamed to 1.1 (allowed before the first
   release) and resubmitted with build 6 (guitar sound, chord-typing guide, silent-switch fix) and Pro. Automatic release.
 - The guitar is synthesized (Karplus-Strong string, body resonances and room as a convolver); its tuning is checked by
