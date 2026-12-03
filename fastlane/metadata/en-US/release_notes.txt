@@ -1,0 +1,3 @@
+- Chord cards no longer overlap the text below them on some older iPhones.
+- When playback ends or you lock your phone, the app no longer appears as "playing" on the lock screen.
+- Larger buttons on iPad, and better spacing around the notch with iPhone turned sideways.
