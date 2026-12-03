@@ -65,7 +65,7 @@ from `../_AppStoreData/`.
 - In-app purchase: https://appstoreconnect.apple.com/apps/6840470261/distribution/iaps/6840479564 (price, availability,
   localization, review screenshot and note entered)
 - 1.2 (build 9, 2026-12-03): chord cards no longer spill over the text on iOS 16, audio released so the lock screen
-  stops showing "localhost", status-bar strip, iPad 44pt buttons, notch padding. In TestFlight; not yet submitted.
+  stops showing "localhost", status-bar strip, iPad 44pt buttons, notch padding. Phone-tested; version page ready with automatic release, submitted by the user.
 - Free Pro codes (2026-12-03): offer "Free Pro gift" on the Pro purchase, Offer Codes section, free, every customer,
   175 regions; 500 one-time codes (Apple's minimum batch) expiring 2027-05-31, CSV from the Download link there.
   Redeem at https://apps.apple.com/redeem?ctx=offercodes&id=6840470261&code=CODE or App Store > account > Redeem Gift
