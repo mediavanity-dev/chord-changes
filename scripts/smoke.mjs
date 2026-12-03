@@ -129,7 +129,12 @@ await page.selectOption('#key-select', '3');
 check((await page.$$eval('#prog .sym', (x) => x.map((e) => e.textContent))).join(' ') === 'Fm7 B♭7 E♭maj7', 'E♭ major: Fm7 B♭7 E♭maj7');
 await page.selectOption('#key-select', '-1');
 
-// Playback and Compare
+// Playback and Compare (every AudioContext the page makes is watched, to check it gets closed)
+await page.evaluate(() => {
+  window.__acs = [];
+  const A = window.AudioContext;
+  window.AudioContext = class extends A { constructor(...x) { super(...x); window.__acs.push(this); } };
+});
 await page.click('#play');
 await page.waitForTimeout(400);
 check(await page.$('#prog .chord.playing') !== null && await page.$('#voices .playing') !== null, 'Hear it lights the chord and its voice column');
@@ -141,6 +146,19 @@ check(/^Plain: ii7–V7–Imaj7/.test(await page.textContent('#now')), 'Compare 
 await page.waitForTimeout(4200);
 check(/^The change/.test(await page.textContent('#now')) && await page.$('#prog .chord.playing') !== null, 'then the change itself, lit up');
 await page.click('#compare');
+await page.waitForTimeout(3000);
+check(await page.evaluate(() => window.__acs.length > 0 && window.__acs.every((c) => c.state === 'closed')),
+  'audio released after playback stops (no "localhost" on the lock screen)');
+await page.click('#play');
+await page.waitForTimeout(300);
+const bg = await page.evaluate(() => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  const r = { closed: window.__acs.every((c) => c.state === 'closed'), button: document.querySelector('#play').textContent };
+  delete document.hidden;
+  return r;
+});
+check(bg.closed && /Hear it/.test(bg.button), 'locking the phone or leaving the app stops the sound and releases audio');
 
 // Glossary
 const firstTerm = await page.$('#view-changes .term');
@@ -236,6 +254,18 @@ check(await page.isVisible('#detail') && await page.isVisible('#back'), 'phone: 
 const playBox = await page.locator('#play').boundingBox();
 check(playBox && playBox.y + playBox.height <= 844 && playBox.height >= 40, 'phone: Hear it pinned in thumb reach');
 await page.selectOption('#key-select', '0');
+const spill = await page.evaluate(() => {
+  const bad = [];
+  for (const ch of CHANGES) {
+    window.__cc.select(ch.id, false);
+    document.querySelectorAll('#prog .chord').forEach((c) => {
+      const o = c.getBoundingClientRect(), i = c.querySelector('.chord-in').getBoundingClientRect();
+      if (i.bottom > o.bottom + 0.5 || i.top < o.top - 0.5) bad.push(ch.id);
+    });
+  }
+  return bad;
+});
+check(spill.length === 0, 'phone: chord text stays inside its card' + (spill.length ? ' (' + spill.slice(0, 5).join(', ') + ')' : ''));
 const widest = await page.evaluate(() => {
   let worst = 0;
   for (const ch of CHANGES) { window.__cc.select(ch.id, false); worst = Math.max(worst, document.documentElement.scrollWidth); }

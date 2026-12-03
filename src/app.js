@@ -139,8 +139,11 @@
       target.append(text.slice(last, m.index));
       const b = el('button', 'term', m[0]);
       b.dataset.term = id;
-      target.append(b);
       last = m.index + m[0].length;
+      // Keep punctuation right after a term on the same line as the term
+      const punct = /^[.,;:!?)’”]+/.exec(text.slice(last));
+      if (punct) { const w = el('span', 'nowrap'); w.append(b, punct[0]); target.append(w); last += punct[0].length; }
+      else target.append(b);
     }
     target.append(text.slice(last));
   }
@@ -233,10 +236,14 @@
       const b = el('button', 'chord');
       b.dataset.i = i;
       b.title = 'Play this chord';
-      b.append(el('span', 'rn', c.rn), el('span', 'quality', QUALITIES[c.q].name));
-      if (showKey) b.append(el('span', 'sym', spelled[i].symbol), el('span', 'notes', spelled[i].notes.join(' ')));
-      b.append(el('span', 'fn fn-' + c.fn, FUNCTIONS[c.fn]));
-      if (c.bars && c.bars !== 1) b.append(el('span', 'bars', c.bars < 1 ? '½ bar' : c.bars + ' bars'));
+      // The layout lives on an inner span: older WebKit (iOS 16) mis-sizes a <button> that is itself a grid or
+      // flex box, drawing its text below the card, over the page.
+      const card = el('span', 'chord-in');
+      card.append(el('span', 'rn', c.rn), el('span', 'quality', QUALITIES[c.q].name));
+      if (showKey) card.append(el('span', 'sym', spelled[i].symbol), el('span', 'notes', spelled[i].notes.join(' ')));
+      card.append(el('span', 'fn fn-' + c.fn, FUNCTIONS[c.fn]));
+      if (c.bars && c.bars !== 1) card.append(el('span', 'bars', c.bars < 1 ? '½ bar' : c.bars + ' bars'));
+      b.append(card);
       b.addEventListener('click', () => playChange(ch, [i]));
       prog.append(b);
     });
@@ -330,14 +337,30 @@
   window.addEventListener('popstate', () => { if (document.body.classList.contains('detail-open')) closeMain(); });
 
   // ── Audio: a soft electric-piano-ish synth with smooth voice leading
-  let ctx = null, timers = [], oscs = [];
+  let ctx = null, timers = [], oscs = [], closeTimer = null;
   function audio() {
+    clearTimeout(closeTimer); closeTimer = null;
     // iOS 17+: without this the web view plays Web Audio as "ambient", which the silent switch mutes.
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older WebKit */ }
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state !== 'running') ctx.resume();
     return ctx;
   }
+  // A running AudioContext keeps the app in iOS's Now Playing (lock screen and Control Center, titled
+  // "localhost"). Close it once the sound has died away, and at once when the app goes to the background.
+  function releaseAudio(now) {
+    clearTimeout(closeTimer); closeTimer = null;
+    const done = () => {
+      closeTimer = null;
+      if (!ctx) return;
+      const c = ctx; ctx = null; guitarIn = null;
+      try { c.close(); } catch {}
+      try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {}
+    };
+    if (now) done(); else closeTimer = setTimeout(done, 2500);   // room and string tails
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); releaseAudio(true); } });
+  window.addEventListener('pagehide', () => { stop(); releaseAudio(true); });
   function voice(pcs, bassPc, prev) {
     // Upper voices: chord tones (root dropped when there are 4+ tones and the root is in the bass),
     // in close position between E3 and A4, choosing the inversion nearest the previous voicing.
@@ -516,6 +539,7 @@
     $('#now').hidden = true;
     $('#an-play').textContent = '▶ Hear it';
     $('#quiz-play').dataset.playing = '';
+    if (ctx) releaseAudio(false);
   }
   // segments: [{ chords, tonic, beat, onStep(i) }], separated by a short gap. Returns nothing; calls done at the end.
   function playSegments(segments, done) {
