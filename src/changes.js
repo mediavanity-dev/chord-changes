@@ -29,9 +29,9 @@ window.CATEGORIES = [
 window.CHANGES = [
   // ───────────────────────── Cadences
   {
-    id: 'authentic', cat: 'cadence', name: 'Authentic cadence', aka: 'Perfect cadence · V–I', mode: 'major',
+    id: 'authentic', cat: 'cadence', name: 'Authentic cadence', aka: 'Perfect cadence · V–I or V7–I', mode: 'major',
     summary: 'The strongest way home: the dominant falls a fifth to the tonic.',
-    why: 'V7 contains the tritone between 7̂ and 4̂, the most unstable interval in the key. It resolves inward: 7̂ rises a half step to 1̂ and 4̂ falls a half step to 3̂, while the bass falls a fifth from 5̂ to 1̂. Falling-fifth root motion is the strongest motion in tonal harmony, so this is the sound of a full stop.',
+    why: 'V7 contains the tritone between 7̂ and 4̂, the most unstable interval in the key. It resolves inward: 7̂ rises a half step to 1̂ and 4̂ falls a half step to 3̂, while the bass falls a fifth from 5̂ to 1̂. Falling-fifth root motion is the strongest motion in tonal harmony, so this is the sound of a full stop. The 7th is optional: a plain V–I is just as much an authentic cadence, with the leading tone alone pulling home; adding 4̂ makes the tritone and the pull stronger, which is why V7 is shown here.',
     chords: [
       c('5', '7', 'V7', 'D', 'Diatonic. Built on 5̂; its 3rd is the leading tone 7̂ and its 7th is 4̂.'),
       c('1', '', 'I', 'T', 'Diatonic tonic, built on 1̂.'),

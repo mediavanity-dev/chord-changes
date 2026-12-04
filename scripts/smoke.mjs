@@ -134,6 +134,28 @@ await page.click('.item[data-id="plagal"]');
 const halves = await page.$$eval('#voices .vcell.half', (cs) => cs.map((c) => c.textContent));
 check(halves.length === 1 && halves[0] === '3̂', 'plagal: only 3̂ is colored (its own voice came from 4̂)');
 
+// Sheet music (Pro): only with a key; the same voicing, one bar per chord, accidentals against the key signature
+check(!(await page.isVisible('#voice-view')), 'Numbers | Notes switch hidden with No key');
+await page.click('.item[data-id="truck-driver"]');
+await page.selectOption('#key-select', '4');   // E major
+await page.click('#voice-view [data-v="notes"]');
+const staff = await page.evaluate(() => ({
+  bars: document.querySelectorAll('#voices .staff .nchord').length,
+  heads: [...document.querySelectorAll('#voices .staff .nchord')].map((g) => g.querySelectorAll('path').length),
+  labels: [...document.querySelectorAll('#voices .staff .nlabel')].map((t) => t.textContent).join(' '),
+}));
+check(staff.bars === 3 && staff.labels === 'I VI7 = V7 II = I', 'Notes: one bar per chord, labelled (' + staff.labels + ')');
+// E major has four sharps: I (three voices and the bass) needs no accidentals, C♯7 one (E♯), F♯ one (A♯)
+check(staff.heads.join(',') === '4,5,5', 'Notes: accidentals only where the key signature does not cover them (' + staff.heads.join(',') + ')');
+await page.click('#play');
+await page.waitForTimeout(300);
+check(await page.$('#voices .staff .nchord.playing') !== null, 'Hear it lights the bar being played');
+await page.click('#play');
+await page.waitForTimeout(2800);   // let the audio close before the playback checks below watch for it
+await page.click('#voice-view [data-v="numbers"]');
+check((await page.$$('#voices .vgrid')).length > 0, 'Numbers switches back to the degree grid');
+await page.selectOption('#key-select', '-1');
+
 // Key picker
 await page.click('.item[data-id="ii-v-i"]');
 check(await page.$$eval('#prog .sym', (x) => x.length) === 0, 'letter names hidden with No key');
@@ -235,6 +257,15 @@ check(/more in Pro match/.test(await free.textContent('.upgrade')), 'search says
 await free.fill('#search', '');
 await free.click('.tab[data-view="quiz"]');
 check(await free.isVisible('#pro-sheet') && !(await free.isVisible('#view-quiz')), 'Quiz opens the Pro sheet instead');
+await free.click('#pro-later');
+await free.click('.tab[data-view="changes"]');
+await free.click('.item[data-id="authentic"]');
+await free.selectOption('#key-select', '0');
+await free.click('#voice-view [data-v="notes"]');
+check(await free.isVisible('#pro-sheet') && (await free.$$('#voices .staff')).length === 0, 'free: Notes opens the Pro sheet, no staff shown');
+await free.click('#pro-later');
+await free.selectOption('#key-select', '-1');
+await free.click('.tab[data-view="quiz"]');
 check((await free.textContent('#pro-count')) === String(proIds.length), 'Pro sheet states the exact count');
 await free.click('#pro-later');
 await free.click('.upgrade');
@@ -291,6 +322,24 @@ const crowded = await page.evaluate(() => {
   }
   return bad;
 });
+const wideStaff = await page.evaluate(() => {
+  const bad = [];
+  window.__cc.state.voiceView = 'notes';
+  for (const k of [6, 1, 11]) {   // F♯ major, D♭ major, B major (and C♯, F♯, B minor)
+    window.__cc.state.keyIdx = k;
+    for (const ch of CHANGES) {
+      window.__cc.select(ch.id, false);
+      const box = document.querySelector('#voices');
+      const svgs = box.querySelectorAll('svg.staff');
+      if (!svgs.length) { bad.push(ch.id + ' no staff'); continue; }
+      if ([...svgs].some((s) => s.getBoundingClientRect().width > box.clientWidth + 1)) bad.push(ch.id + ' in key ' + k);
+      if (box.querySelectorAll('.nchord').length !== ch.chords.length) bad.push(ch.id + ' missing bars');
+    }
+  }
+  window.__cc.state.voiceView = 'numbers'; window.__cc.state.keyIdx = 0;
+  return bad;
+});
+check(wideStaff.length === 0, 'phone: sheet music wraps to the screen in sharp and flat keys' + (wideStaff.length ? ' (' + wideStaff.slice(0, 5).join(', ') + ')' : ''));
 check(crowded.length === 0, 'phone: every voice grid wraps instead of scrolling, and no chord label overflows' + (crowded.length ? ' (' + crowded.slice(0, 5).join(', ') + ')' : ''));
 const widest = await page.evaluate(() => {
   let worst = 0;

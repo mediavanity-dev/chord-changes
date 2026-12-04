@@ -109,8 +109,9 @@
     pro: isNative ? saved.pro === true : !freePreview,
     quizPool: 'all',
     sound: saved.sound === 'guitar' ? 'guitar' : 'piano',
+    voiceView: saved.voiceView === 'notes' ? 'notes' : 'numbers',   // "How the voices move": degrees or the staff (Pro)
   };
-  const persist = () => store.set({ id: state.id, keyIdx: state.keyIdx, sound: state.sound });
+  const persist = () => store.set({ id: state.id, keyIdx: state.keyIdx, sound: state.sound, voiceView: state.voiceView });
 
   const isProChange = (ch) => PRO_CATEGORIES.has(ch.cat);
   const usable = (ch) => state.pro || !isProChange(ch);
@@ -214,6 +215,25 @@
   function renderVoices(ch, tonic) {
     const box = $('#voices');
     const vs = voicesFor(ch.chords, tonic);
+    // With a key chosen, Pro can show the same voicing on the staff
+    const keyed = state.keyIdx >= 0;
+    const notes = keyed && state.pro && state.voiceView === 'notes';
+    $('#voice-view').hidden = !keyed;
+    document.querySelectorAll('#voice-view button').forEach((b) => b.classList.toggle('on', b.dataset.v === (notes ? 'notes' : 'numbers')));
+    $('#voices-note').textContent = notes
+      ? 'The voicing you hear, on the treble and bass staves: one chord to a bar, accidentals against the key signature.'
+      : 'Each column is a chord as you hear it: its notes from the top down, then the bass under the line. Each row is one voice, so read across to follow it. Notes in color have moved a half step; faint notes are held over.';
+    if (notes) {
+      const chords = vs.map((v, i) => ({
+        label: ch.chords[i].rn,
+        notes: [...v.upper.map((m) => ({ midi: m, name: v.s.notes[v.s.pcs.indexOf(m % 12)] })), { midi: v.bass, name: v.s.bassName, bass: true }],
+      }));
+      const width = box.clientWidth || (isPhone() ? window.innerWidth - 32 : Math.min(window.innerWidth - 396, 664));
+      const wrap = el('div', 'staves');
+      wrap.append(...Notation.render({ chords, tonic, mode: ch.mode, width }));
+      box.replaceChildren(wrap);
+      return;
+    }
     const rows = Math.max(...vs.map((v) => v.upper.length));
     const GUTTER = 38, COL = 50;
     // Hidden (the phone list is showing): estimate from the window, as laid out by the stylesheet.
@@ -434,7 +454,7 @@
       // note of the new chord resolves to it (7̂ to 1̂, 4̂ to 3̂); the 5th may be left out and a note doubled, even in
       // unison, when that lets the voices move like that.
       const n = prev.length;
-      const fifth = pcs.length >= 3 ? pcs[2] : -1;
+      const fifth = pcs.length >= 3 && [6, 7, 8].includes((pcs[2] - pcs[0] + 12) % 12) ? pcs[2] : -1;   // not the +6 of It+6
       const required = pcs.filter((pc) => pc !== bassPc && pc !== fifth);
       if (required.length <= n) {
         const pool = [];
@@ -943,6 +963,11 @@
 
   // ── Wiring
   $('#search').addEventListener('input', (e) => { state.query = e.target.value; renderList(); });
+  document.querySelectorAll('#voice-view button').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.v === 'notes' && !state.pro) { openPro(); return; }
+    state.voiceView = b.dataset.v; persist();
+    const ch = current(); renderVoices(ch, tonicFor(ch));
+  }));
   $('#key-select').addEventListener('change', (e) => { stop(); state.keyIdx = +e.target.value; persist(); renderDetail(); });
   $('#sound-select').value = state.sound;
   $('#sound-select').addEventListener('change', (e) => { stop(); state.sound = e.target.value === 'guitar' ? 'guitar' : 'piano'; persist(); });

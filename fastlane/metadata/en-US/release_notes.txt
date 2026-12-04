@@ -1,3 +1,4 @@
-- Chord cards no longer overlap the text below them on some older iPhones.
-- When playback ends or you lock your phone, the app no longer appears as "playing" on the lock screen.
-- Larger buttons on iPad, and better spacing around the notch with iPhone turned sideways.
+- Sheet music (Pro): pick a key, then tap Notes beside How the voices move to see each change on the staff, exactly as it plays.
+- How the voices move: each row is now one voice you can follow across, and long progressions like the jazz blues wrap instead of hiding columns.
+- Clearer voice leading throughout, for example the Neapolitan's flat 2 falling to the leading tone.
+- Fixed overlapping labels in the half-step and truck driver's modulations.

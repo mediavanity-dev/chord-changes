@@ -97,6 +97,18 @@
   .vcell.half { color: var(--accent); font-weight: 600; }
   .vcell.bass { margin-top: 6px; border-top: 1px solid var(--faint); border-radius: 0; padding-top: 9px; }
   .vgrid + .vgrid { margin-top: 22px; }
+  .vh-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 44px 0 12px; }
+  .vh-row h3 { margin: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--faint); border-radius: 999px; padding: 2px; flex-shrink: 0; }
+  .seg button { border: 0; background: none; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--faint); }
+  .staves { display: flex; flex-direction: column; gap: 10px; color: var(--ink); }
+  .staff { display: block; max-width: 100%; overflow: visible; }
+  .staff .line, .staff .ledger { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+  .staff .bar { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+  .staff path { fill: currentColor; }
+  .staff .nlabel { font: 400 13px var(--serif); fill: var(--muted); }
+  .staff .nchord.playing path, .staff .nchord.playing .nlabel { fill: var(--accent); }
   .vlabel { font: 600 9.5px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); align-self: center; }
   .vlabel-bass { margin-top: 6px; padding: 9px 0 5px; border-top: 1px solid var(--faint); align-self: stretch; display: flex; align-items: center; font-size: 9px; letter-spacing: .08em; }
   .vcell.playing, .vhead.playing { background: var(--accent-soft); }
@@ -212,6 +224,8 @@
     #view-changes #sound-select { flex-shrink: 0; }
 
     h3 { margin-top: 36px; }
+    .vh-row { margin-top: 36px; }
+    .seg button { padding: 7px 12px; font-size: 14px; }
     .src { grid-template-columns: 80px 1fr; gap: 12px; }
     .src-rn { font-size: 18px; }
     .sheet-card { padding: 24px 20px 18px; }
@@ -260,8 +274,13 @@
         <h3>Why it works</h3>
         <p class="why" id="d-why"></p>
 
-        <h3>How the voices move</h3>
-        <p class="note">Each column is a chord as you hear it: its notes from the top down, then the bass under the line. Each row is one voice, so read across to follow it. Notes in color have moved a half step; faint notes are held over.</p>
+        <div class="vh-row">
+          <h3>How the voices move</h3>
+          <div class="seg" id="voice-view" role="group" aria-label="Show as" hidden>
+            <button data-v="numbers">Numbers</button><button data-v="notes">Notes<span class="pro-mark">PRO</span></button>
+          </div>
+        </div>
+        <p class="note" id="voices-note"></p>
         <div class="voices" id="voices"></div>
 
         <h3>Where each chord comes from</h3>
@@ -330,6 +349,7 @@
       <p>Everything in the free version, plus:</p>
       <ul>
         <li><span id="pro-count">27</span> more changes: substitutions (tritone, Coltrane, diminished), borrowed chords, the Neapolitan and augmented sixths, chromatic mediants, line clichés and modulations</li>
+        <li>Sheet music: every change on the treble and bass staff, in any key</li>
         <li>Quiz: name the change by ear, in any key</li>
         <li>Analyzer: type a song's chords to find its key, Roman numerals and the changes inside</li>
       </ul>
@@ -350,6 +370,7 @@
 <script src="changes.js"></script>
 <script src="compare.js"></script>
 <script src="glossary.js"></script>
+<script src="notation.js"></script>
 <script src="app.js"></script>
 <script type="module" src="boot.js"></script>
 </body>

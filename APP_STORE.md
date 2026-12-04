@@ -15,7 +15,7 @@ Same pipeline as the other apps in `../` (see `../CLAUDE.md`).
 | Privacy | No account, no network requests at all (CSP `connect-src 'none'`), "Data Not Collected" |
 | Pro product (permanent) | `com.mediavanity.chordchanges.pro`, non-consumable, $4.99, Family Sharing on (permanent), created 2026-11-28 |
 | Free | 44 core changes (cadences, dominant motion, turnarounds, blues, modal & pop), each page complete: Hear it, Compare, voice-leading grid, term definitions, all keys |
-| Pro | 27 more changes (substitutions, borrowed, chromatic pre-dominants, mediants, line clichés, modulations), Quiz, Analyzer |
+| Pro | 27 more changes (substitutions, borrowed, chromatic pre-dominants, mediants, line clichés, modulations), sheet music (from 1.3), Quiz, Analyzer |
 
 ## Layout
 
@@ -24,6 +24,8 @@ Same pipeline as the other apps in `../` (see `../CLAUDE.md`).
     src/compare.js            the plain version each change is compared with
     src/glossary.js           the tap-to-explain terms
     src/app.js                UI, spelling, voice leading, audio, Quiz, Analyzer, Pro gating (window.setPro)
+    src/notation.js           Pro sheet music: the played voicing on a grand staff as SVG; clef and accidental
+                              outlines from Bravura (SIL OFL 1.1, src/licenses/Bravura-OFL.txt), no font file shipped
     src/boot.js, native.js    iPhone only: loads the StoreKit bridge (window.ChordStore)
     ios/App/App/AppPlugin.swift   the app's own plugin (JS name ChordChanges): proStatus, buyPro, restorePro
     scripts/review-shot.mjs   the in-app purchase review screenshot -> fastlane/review/pro-review.png
@@ -66,6 +68,11 @@ from `../_AppStoreData/`.
   localization, review screenshot and note entered)
 - 1.2 (build 9, 2026-12-03): chord cards no longer spill over the text on iOS 16, audio released so the lock screen
   stops showing "localhost", status-bar strip, iPad 44pt buttons, notch padding. Phone-tested; submitted 2026-12-03, Waiting for Review, automatic release.
+- 1.3 (2026-12-04, user's notes): voicing search keeps real voices (rows = voices, half-step neighbours resolve, ♭2̂/♭6̂
+  fall, no doubled 7ths or dominant 3rds); voice grid wraps and labels the bass; modulation labels as numerals
+  (VI7 = V7); authentic cadence says the 7th is optional; Pro sheet music (Numbers | Notes switch, key chosen).
+  The user chose to let 1.2 through review and ship this as 1.3. When submitting, also add "sheet music" to the
+  Pro in-app purchase's description in App Store Connect.
 - Free Pro codes (2026-12-03): offer "Free Pro gift" on the Pro purchase, Offer Codes section, free, every customer,
   175 regions; 500 one-time codes (Apple's minimum batch) expiring 2027-05-31, CSV from the Download link there.
   Redeem at https://apps.apple.com/redeem?ctx=offercodes&id=6840470261&code=CODE or App Store > account > Redeem Gift
