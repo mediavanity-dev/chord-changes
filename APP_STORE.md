@@ -71,8 +71,10 @@ from `../_AppStoreData/`.
 - 1.3 (2026-12-04, user's notes): voicing search keeps real voices (rows = voices, half-step neighbours resolve, ♭2̂/♭6̂
   fall, no doubled 7ths or dominant 3rds); voice grid wraps and labels the bass; modulation labels as numerals
   (VI7 = V7); authentic cadence says the 7th is optional; Pro sheet music (Numbers | Notes switch, key chosen).
-  The user chose to let 1.2 through review and ship this as 1.3. When submitting, also add "sheet music" to the
-  Pro in-app purchase's description in App Store Connect.
+  The user chose to let 1.2 through review and ship this as 1.3. 1.2 went live by 2026-12-04; 1.3 (build 10) was
+  phone-tested and submitted 2026-12-04 with the Pro description changed to "All 71 changes, sheet music, Quiz and
+  Analyzer" (the old one stays live until approved), Waiting for Review, automatic release. Review notes are entered
+  on the website (the listing workflow leaves them out): paste fastlane/metadata/review_information/notes.txt there.
 - Free Pro codes (2026-12-03): offer "Free Pro gift" on the Pro purchase, Offer Codes section, free, every customer,
   175 regions; 500 one-time codes (Apple's minimum batch) expiring 2027-05-31, CSV from the Download link there.
   Redeem at https://apps.apple.com/redeem?ctx=offercodes&id=6840470261&code=CODE or App Store > account > Redeem Gift
