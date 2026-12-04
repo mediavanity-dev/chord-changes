@@ -374,7 +374,7 @@ window.CHANGES = [
   {
     id: 'aug-dominant', cat: 'sub', name: 'Augmented dominant', aka: 'V7♯5–I', mode: 'major',
     summary: 'Raising the 5th of V adds a second leading tone.',
-    why: 'Raising 2̂ to ♯2̂ creates a note a half step below 3̂. The dominant now has two notes that rise by half step into the tonic triad (7̂→1̂ and ♯2̂→3̂) as well as 4̂ falling to 3̂.',
+    why: 'Raising 2̂ to ♯2̂ creates a note a half step below 3̂. Now two notes close in on 3̂ by half step, ♯2̂ rising and 4̂ falling, while the leading tone 7̂ stays put as the 7th of Imaj7 (into a plain I chord it rises to 1̂).',
     chords: [
       c('5', '7#5', 'V7♯5', 'D', 'V7 with its 5th raised from 2̂ to ♯2̂, which leans up into 3̂.'),
       c('1', 'maj7', 'Imaj7', 'T', 'Diatonic tonic.'),
@@ -816,8 +816,8 @@ window.CHANGES = [
     why: 'The old tonic is followed by the dominant of the new key, which lies a whole step higher (VI7 is the V of II). The lift in pitch raises the energy for a last chorus. It is called a truck driver\'s modulation because it sounds like shifting up a gear.',
     chords: [
       c('1', '', 'I', 'T', 'Old tonic.'),
-      c('6', '7', 'V7 of new key', 'D', 'Built on 6̂: the dominant of the key a step up.'),
-      c('2', '', 'New I', 'T', 'The new tonic, a whole step above the old one.'),
+      c('6', '7', 'VI7 = V7', 'D', 'Built on 6̂: VI7 in the old key is V7 of the key a step up.'),
+      c('2', '', 'II = I', 'T', 'The new tonic, a whole step above the old one.'),
     ],
   },
   {
@@ -826,8 +826,8 @@ window.CHANGES = [
     why: 'The dominant of the new key is ♭VI7, whose root is a half step above 5̂ and whose 3rd is 1̂ of the old key. The old tonic note becomes the new leading tone and rises to ♭2̂, the new 1̂.',
     chords: [
       c('1', '', 'I', 'T', 'Old tonic.'),
-      c('b6', '7', 'V7 of new key', 'D', 'Built on ♭6̂: the dominant of the key a half step up.'),
-      c('b2', '', 'New I', 'T', 'The new tonic, a half step above the old one.'),
+      c('b6', '7', '♭VI7 = V7', 'D', 'Built on ♭6̂: ♭VI7 in the old key is V7 of the key a half step up.'),
+      c('b2', '', '♭II = I', 'T', 'The new tonic, a half step above the old one.'),
     ],
   },
 ];

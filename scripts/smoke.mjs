@@ -119,6 +119,20 @@ check(worstCents < 3, `guitar strings in tune (worst ${worstCents.toFixed(2)} ce
 await page.click('.item[data-id="authentic"]');
 const grid = await page.$$eval('#voices .vcell', (cs) => cs.map((c) => c.textContent + (c.classList.contains('half') ? '*' : '')));
 check(grid.includes('1̂*') && grid.includes('3̂*'), 'V7–I voice grid shows 7̂→1̂ and 4̂→3̂ as half steps: ' + grid.join(' '));
+// Each row is one voice: read across, it moves as taught (no row pairs notes that are not the same voice)
+const rowsOf = (id) => page.evaluate((id) => {
+  const ch = CHANGES.find((c) => c.id === id);
+  const tonic = ch.mode === 'minor' ? 'A' : 'C';
+  const vs = window.__cc.voicesFor(ch.chords, tonic);
+  const deg = (v, m) => window.__cc.degreeOf(v.s.notes[v.s.pcs.indexOf(m % 12)], tonic).normalize('NFD').replace(/̂/g, '');
+  return [0, 1, 2].map((r) => vs.map((v) => deg(v, [...v.upper].sort((a, b) => b - a)[r])).join('>')).join(' ');
+}, id);
+check(await rowsOf('authentic') === '4>3 2>1 7>1', 'authentic cadence voices: 4̂→3̂, 2̂→1̂, 7̂→1̂ (' + await rowsOf('authentic') + ')');
+check(await rowsOf('plagal') === '4>3 1>1 6>5', 'plagal cadence voices: 4̂→3̂, 1̂ held, 6̂→5̂ (' + await rowsOf('plagal') + ')');
+check(await rowsOf('neapolitan') === '♭6>5>5 4>4>♭3 ♭2>7>1', 'Neapolitan: ♭2̂ falls to 7̂ (' + await rowsOf('neapolitan') + ')');
+await page.click('.item[data-id="plagal"]');
+const halves = await page.$$eval('#voices .vcell.half', (cs) => cs.map((c) => c.textContent));
+check(halves.length === 1 && halves[0] === '3̂', 'plagal: only 3̂ is colored (its own voice came from 4̂)');
 
 // Key picker
 await page.click('.item[data-id="ii-v-i"]');
@@ -266,6 +280,18 @@ const spill = await page.evaluate(() => {
   return bad;
 });
 check(spill.length === 0, 'phone: chord text stays inside its card' + (spill.length ? ' (' + spill.slice(0, 5).join(', ') + ')' : ''));
+const crowded = await page.evaluate(() => {
+  const bad = [];
+  for (const ch of CHANGES) {
+    window.__cc.select(ch.id, false);
+    const box = document.querySelector('#voices');
+    if (box.scrollWidth > box.clientWidth + 1) bad.push(ch.id + ' voices scroll');
+    document.querySelectorAll('#prog .rn').forEach((r) => { if (r.scrollWidth > r.clientWidth + 1) bad.push(ch.id + ' label ' + r.textContent); });
+    if (document.querySelectorAll('#voices .vhead').length !== ch.chords.length) bad.push(ch.id + ' missing columns');
+  }
+  return bad;
+});
+check(crowded.length === 0, 'phone: every voice grid wraps instead of scrolling, and no chord label overflows' + (crowded.length ? ' (' + crowded.slice(0, 5).join(', ') + ')' : ''));
 const widest = await page.evaluate(() => {
   let worst = 0;
   for (const ch of CHANGES) { window.__cc.select(ch.id, false); worst = Math.max(worst, document.documentElement.scrollWidth); }

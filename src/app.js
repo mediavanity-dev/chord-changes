@@ -201,9 +201,76 @@
   function voicesFor(chords, tonic) {
     // The voicing the player uses, so what is shown is what is heard.
     const spelled = chords.map((c) => spell(c, tonic));
-    let prev = null;
-    return spelled.map((s) => { const v = voice(s.pcs, s.bassPc, prev); prev = v.upper; return { ...v, s }; });
+    let prev = null, tend = null;
+    return spelled.map((s) => {
+      const v = voice(s.pcs, s.bassPc, prev, tend);
+      prev = v.upper; tend = tendencies(v.upper, s, tonic);
+      return { ...v, s };
+    });
   }
+
+  // How the voices move: one row per voice, top first, then the bass under a line. Long progressions wrap onto
+  // further lines (like systems of music) instead of scrolling sideways, every line with the same column widths.
+  function renderVoices(ch, tonic) {
+    const box = $('#voices');
+    const vs = voicesFor(ch.chords, tonic);
+    const rows = Math.max(...vs.map((v) => v.upper.length));
+    const GUTTER = 38, COL = 50;
+    // Hidden (the phone list is showing): estimate from the window, as laid out by the stylesheet.
+    const width = box.clientWidth || (isPhone() ? window.innerWidth - 32 : Math.min(window.innerWidth - 396, 664));
+    const fit = Math.max(2, Math.floor((width - GUTTER) / COL));
+    const lines = Math.ceil(vs.length / fit);
+    const per = Math.ceil(vs.length / lines);
+    const cell = (i, midi, name, from) => {
+      const x = el('span', 'vcell', name ? degreeOf(name, tonic) : '');
+      x.dataset.i = i;
+      if (name && from && from.length) {
+        const d = Math.min(...from.map((p) => Math.abs(p - midi)));
+        x.classList.add(d === 0 ? 'held' : d === 1 ? 'half' : 'step');
+      }
+      return x;
+    };
+    const grids = [];
+    for (let a = 0; a < vs.length; a += per) {
+      const idx = vs.map((_, i) => i).slice(a, a + per);
+      const grid = el('div', 'vgrid');
+      grid.style.gridTemplateColumns = `${GUTTER}px repeat(${per}, minmax(46px, 88px))`;
+      grid.append(el('span', 'vlabel'));
+      idx.forEach((i) => { const h = el('span', 'vhead', ch.chords[i].rn); h.dataset.i = i; grid.append(h); });
+      for (let k = idx.length; k < per; k++) grid.append(el('span'));
+      for (let r = 0; r < rows; r++) {
+        grid.append(el('span', 'vlabel'));
+        idx.forEach((i) => {
+          const v = vs[i], top = [...v.upper].sort((x, y) => y - x);
+          const midi = top[r];
+          const name = midi == null ? null : v.s.notes[v.s.pcs.indexOf(midi % 12)];
+          // Same number of voices: compare with this voice's own previous note (the one to its left).
+          const p = i > 0 ? vs[i - 1].upper : null;
+          const from = !p ? null : p.length === v.upper.length ? [[...p].sort((x, y) => y - x)[r]] : p;
+          grid.append(cell(i, midi, name, from));
+        });
+        for (let k = idx.length; k < per; k++) grid.append(el('span'));
+      }
+      const lab = el('span', 'vlabel vlabel-bass', 'bass');
+      grid.append(lab);
+      idx.forEach((i) => {
+        const c = cell(i, vs[i].bass, vs[i].s.bassName, i > 0 ? [vs[i - 1].bass] : null);
+        c.classList.add('bass');
+        grid.append(c);
+      });
+      grids.push(grid);
+    }
+    box.dataset.per = per;
+    box.replaceChildren(...grids);
+  }
+  let voicesWidth = 0;
+  window.addEventListener('resize', () => {
+    const box = $('#voices');
+    if (!box || !box.clientWidth || box.clientWidth === voicesWidth) return;
+    voicesWidth = box.clientWidth;
+    const ch = current();
+    if (ch && document.querySelector('#view-changes:not([hidden])')) renderVoices(ch, tonicFor(ch));
+  });
 
   function renderDetail() {
     const ch = current();
@@ -249,34 +316,7 @@
     });
 
     // How the voices move: one row per voice, top first, the bass last
-    const vs = voicesFor(ch.chords, tonic);
-    const rows = Math.max(...vs.map((v) => v.upper.length));
-    const grid = el('div', 'vgrid');
-    grid.style.gridTemplateColumns = `repeat(${ch.chords.length}, minmax(46px, 88px))`;
-    ch.chords.forEach((c, i) => { const h = el('span', 'vhead', c.rn); h.dataset.i = i; grid.append(h); });
-    const cell = (i, midi, name, prevNotes) => {
-      const x = el('span', 'vcell', name ? degreeOf(name, tonic) : '');
-      x.dataset.i = i;
-      if (name && prevNotes) {
-        const d = Math.min(...prevNotes.map((p) => Math.abs(p - midi)));
-        x.classList.add(d === 0 ? 'held' : d === 1 ? 'half' : 'step');
-      }
-      return x;
-    };
-    for (let r = 0; r < rows; r++) {
-      vs.forEach((v, i) => {
-        const top = [...v.upper].sort((a, b) => b - a);
-        const midi = top[r];
-        const name = midi == null ? null : v.s.notes[v.s.pcs.indexOf(midi % 12)];
-        grid.append(cell(i, midi, name, i > 0 ? vs[i - 1].upper : null));
-      });
-    }
-    vs.forEach((v, i) => {
-      const c = cell(i, v.bass, v.s.bassName, i > 0 ? [vs[i - 1].bass] : null);
-      c.classList.add('bass');
-      grid.append(c);
-    });
-    $('#voices').replaceChildren(grid);
+    renderVoices(ch, tonic);
 
     // Sources
     const src = $('#sources');
@@ -361,7 +401,17 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); releaseAudio(true); } });
   window.addEventListener('pagehide', () => { stop(); releaseAudio(true); });
-  function voice(pcs, bassPc, prev) {
+  // ♭2̂ and ♭6̂ lean down (the Neapolitan's ♭2̂ falls to 7̂): -1 for those voices, else 0. The blue notes ♭3̂ and ♭7̂
+  // and the sharps are left free, since jazz and blues guide tones move either way.
+  function tendencies(upper, s, tonic) {
+    if (!s.notes || !tonic) return null;
+    return upper.map((m) => {
+      const name = s.notes[s.pcs.indexOf(m % 12)];
+      const d = name ? degreeOf(name, tonic).normalize('NFD').replace(/̂/g, '') : '';
+      return d === '♭2' || d === '♭6' ? -1 : 0;
+    });
+  }
+  function voice(pcs, bassPc, prev, tend) {
     // Upper voices: chord tones (root dropped when there are 4+ tones and the root is in the bass),
     // in close position between E3 and A4, choosing the inversion nearest the previous voicing.
     let tones = [...pcs];
@@ -376,10 +426,57 @@
         options.push(out);
       }
     }
-    const score = (v) => prev
-      ? v.reduce((s, m) => s + Math.min(...prev.map((p) => Math.abs(p - m))), 0)
-      : Math.abs(v.reduce((a, b) => a + b, 0) / v.length - 62);
-    options.sort((a, b) => score(a) - score(b));
+    const centre = (v) => Math.abs(v.reduce((a, b) => a + b, 0) / v.length - 62);
+    let best = null;
+    if (prev) {
+      // Voice leading as taught: the same number of voices as before, each moving to the note in its own place
+      // (lowest to lowest...), so every row of "How the voices move" is one real voice. A voice a half step from a
+      // note of the new chord resolves to it (7̂ to 1̂, 4̂ to 3̂); the 5th may be left out and a note doubled, even in
+      // unison, when that lets the voices move like that.
+      const n = prev.length;
+      const fifth = pcs.length >= 3 ? pcs[2] : -1;
+      const required = pcs.filter((pc) => pc !== bassPc && pc !== fifth);
+      if (required.length <= n) {
+        const pool = [];
+        for (let m = 52; m <= 74; m++) if (pcs.includes(m % 12)) pool.push(m);
+        const cost = (v) => {
+          let c = 0;
+          v.forEach((m, i) => {
+            const p = prev[i], move = Math.abs(m - p);
+            c += move;
+            const pulled = !pcs.includes(p % 12) && (pcs.includes((p + 1) % 12) || pcs.includes((p + 11) % 12));
+            if (pulled && move !== 1) c += 3;
+            if (tend && tend[i] < 0 && m - p === 1) c += 3;   // ♭2̂ does not rise to 2̂
+          });
+          const have = new Set(v.map((m) => m % 12));
+          if (required.some((pc) => !have.has(pc))) return Infinity;
+          pcs.forEach((pc) => { if (!have.has(pc)) c += pc === bassPc ? 0.5 : 1.5; });
+          c += 1.5 * (n - have.size);
+          if (pcs.length >= 4 && v.filter((m) => m % 12 === pcs[3]).length > 1) c += 4;   // never double the 7th
+          // Nor a major 3rd, unless every voice reaching it came by half step (as in V7♯5–I), and never in a dominant 7th
+          const third = v.map((m, i) => i).filter((i) => v[i] % 12 === pcs[1]);
+          const dom = pcs.length >= 4 && (pcs[3] - pcs[0] + 12) % 12 === 10;
+          if ((pcs[1] - pcs[0] + 12) % 12 === 4 && third.length > 1 && (dom || !third.every((i) => Math.abs(v[i] - prev[i]) === 1))) c += 3;
+          for (let i = 1; i < n; i++) if (v[i] === v[i - 1]) c += 0.5;
+          return c;
+        };
+        const pick = (from, v) => {
+          if (v.length === n) {
+            const c = cost(v);
+            if (!best || c < best.c || (c === best.c && centre(v) < centre(best.v))) best = { c, v: [...v] };
+            return;
+          }
+          for (let j = from; j < pool.length; j++) { v.push(pool[j]); pick(j, v); v.pop(); }
+        };
+        pick(0, []);
+        if (best && best.c === Infinity) best = null;
+      }
+    }
+    // First chord, or a change in the number of voices: close position between E3 and A4, the inversion nearest
+    // the previous chord.
+    const score = (v) => prev ? v.reduce((s, m) => s + Math.min(...prev.map((p) => Math.abs(p - m))), 0) : centre(v);
+    options.sort((a, b) => score(a) - score(b) || centre(a) - centre(b));
+    if (best) options.unshift(best.v);
     let bass = 36 + bassPc; if (bass > 45) bass -= 12;
     return { bass, upper: options[0] };
   }
@@ -513,7 +610,7 @@
     // Guitar range: low E (E2) upward. A guitar chord rings on five or six strings, so the root is
     // doubled an octave up when there's room. Down-strum, string by string, a little uneven like a hand.
     let bass = v.bass; while (bass < 40) bass += 12;
-    const upper = v.upper.filter((m) => m !== bass);
+    const upper = [...new Set(v.upper)].filter((m) => m !== bass);
     const notes = [bass, ...upper];
     if (notes.length < 6 && bass + 12 < Math.min(...upper) && !upper.includes(bass + 12)) notes.push(bass + 12);
     notes.sort((x, y) => x - y);
@@ -527,7 +624,7 @@
   function chordAt(v, t, dur) {
     if (state.sound === 'guitar') return strum(v, t, dur);
     note(v.bass, t, dur, 0.16);
-    v.upper.forEach((m) => note(m, t, dur, 0.09));
+    [...new Set(v.upper)].forEach((m) => note(m, t, dur, 0.09));   // a unison doubling sounds once
   }
   const clearMarks = () => document.querySelectorAll('.playing').forEach((b) => b.classList.remove('playing'));
   function stop() {
@@ -548,10 +645,10 @@
     let t = a.currentTime + 0.05, ms = 50;
     segments.forEach((seg, si) => {
       if (si > 0) { t += 0.6; ms += 600; }
-      let prev = null;
+      let prev = null, tend = null;
       seg.chords.forEach((c, i) => {
         const s = c.pcs ? c : spell(c, seg.tonic);
-        const v = voice(s.pcs, s.bassPc, prev); prev = v.upper;
+        const v = voice(s.pcs, s.bassPc, prev, tend); prev = v.upper; tend = tendencies(v.upper, s, seg.tonic);
         const dur = seg.beat * (seg.single ? 1.4 : (c.bars || 1));
         chordAt(v, t, dur);
         if (seg.onStep) timers.push(setTimeout(() => seg.onStep(i), ms));

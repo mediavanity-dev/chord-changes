@@ -96,6 +96,9 @@
   .vcell.held { color: var(--muted); opacity: .55; }
   .vcell.half { color: var(--accent); font-weight: 600; }
   .vcell.bass { margin-top: 6px; border-top: 1px solid var(--faint); border-radius: 0; padding-top: 9px; }
+  .vgrid + .vgrid { margin-top: 22px; }
+  .vlabel { font: 600 9.5px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); align-self: center; }
+  .vlabel-bass { margin-top: 6px; padding: 9px 0 5px; border-top: 1px solid var(--faint); align-self: stretch; display: flex; align-items: center; font-size: 9px; letter-spacing: .08em; }
   .vcell.playing, .vhead.playing { background: var(--accent-soft); }
   .sources { list-style: none; padding: 0; margin: 0; }
   .src { display: grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 12px 0; border-top: 1px solid var(--faint); }
@@ -189,7 +192,7 @@
     .chord-in { display: grid; grid-template-columns: 104px 1fr auto; grid-template-areas: "rn q sym" "rn fn notes" "rn bars bars";
       align-items: center; column-gap: 12px; row-gap: 2px; }
     .chord.playing { transform: none; background: var(--accent-soft); }
-    .rn { grid-area: rn; font-size: 24px; }
+    .rn { grid-area: rn; font-size: 24px; white-space: normal; min-width: 0; line-height: 1.15; } /* a long label wraps, never overlaps */
     .quality { grid-area: q; margin: 0; font-size: 13px; color: var(--ink); }
     .fn { grid-area: fn; margin: 0; }
     .sym { grid-area: sym; margin: 0; text-align: right; font-size: 16px; }
@@ -258,7 +261,7 @@
         <p class="why" id="d-why"></p>
 
         <h3>How the voices move</h3>
-        <p class="note">Each column is a chord as you hear it, top note first, bass last. Notes in color are a half step from a note of the chord before; faint notes are held over.</p>
+        <p class="note">Each column is a chord as you hear it: its notes from the top down, then the bass under the line. Each row is one voice, so read across to follow it. Notes in color have moved a half step; faint notes are held over.</p>
         <div class="voices" id="voices"></div>
 
         <h3>Where each chord comes from</h3>
