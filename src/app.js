@@ -193,6 +193,13 @@
       }
     }
     if (!shown && state.pro) list.append(el('p', 'empty', 'No changes match.'));
+    if (!q) {
+      const foot = el('p', 'list-foot');
+      for (const [href, text] of [['https://apps.apple.com/app/id6840470261?action=write-review', 'Rate Chord Changes'], ['https://apps.apple.com/developer/id6834088122', 'More apps from the maker'], ['https://mediavanity-dev.github.io/chord-changes-support/', 'Help & privacy']]) {
+        const a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; foot.append(a);
+      }
+      list.append(foot);
+    }
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === state.view));
     document.querySelectorAll('.pro-mark').forEach((m) => (m.hidden = state.pro));
     $('#get-pro').hidden = state.pro;
