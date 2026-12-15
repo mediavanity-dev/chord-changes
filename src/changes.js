@@ -1,4 +1,4 @@
-// The catalogue of chord changes.
+// The catalog of chord changes.
 //
 // Each chord is c(degree, quality, roman, function, source, opts):
 //   degree   scale degree of the root, relative to the major scale of the tonic ('5', 'b6', '#4')

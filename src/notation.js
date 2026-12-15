@@ -145,7 +145,7 @@
         lab.textContent = chords[i].label;
         g.append(lab);
         const { notes } = laid[i];
-        const xNote = x0 + (COL - content) / 2 + maxCols * accW;   // centred under the label
+        const xNote = x0 + (COL - content) / 2 + maxCols * accW;   // centered under the label
         for (const nt of notes) {
           const x = xNote + nt.dx;
           ledgers(nt, x, gw('whole')).forEach((l) => g.append(l));

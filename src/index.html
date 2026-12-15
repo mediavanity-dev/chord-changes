@@ -24,7 +24,7 @@
   body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
   button, select, input { font: inherit; color: inherit; }
   [hidden] { display: none !important; }
-  /* The status bar sits over the page in the app: give it the page's colour so text never scrolls under the clock */
+  /* The status bar sits over the page in the app: give it the page's color so text never scrolls under the clock */
   body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 10; pointer-events: none; }
 
   .app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
@@ -317,7 +317,7 @@
       <section id="view-analyze" hidden>
         <div class="eyebrow">Analyzer</div>
         <h1>Find the changes in a progression</h1>
-        <p class="summary">Type chord symbols with spaces between them. The analyzer finds the key, the Roman numerals and every change from the catalogue inside.</p>
+        <p class="summary">Type chord symbols with spaces between them. The analyzer finds the key, the Roman numerals and every change from the catalog inside.</p>
         <div class="an-row">
           <input id="an-input" class="an-input" type="text" placeholder="Dm7 G7 Cmaj7 A7" autocomplete="off" autocapitalize="off" spellcheck="false">
           <select id="an-key" class="btn" aria-label="Key"></select>

@@ -20,7 +20,7 @@ Same pipeline as the other apps in `../` (see `../CLAUDE.md`).
 ## Layout
 
     src/                      the web app (no bundler)
-    src/changes.js            the catalogue (71 changes); PRO_CATEGORIES in app.js decides which are Pro
+    src/changes.js            the catalog (71 changes); PRO_CATEGORIES in app.js decides which are Pro
     src/compare.js            the plain version each change is compared with
     src/glossary.js           the tap-to-explain terms
     src/app.js                UI, spelling, voice leading, audio, Quiz, Analyzer, Pro gating (window.setPro)
@@ -31,7 +31,7 @@ Same pipeline as the other apps in `../` (see `../CLAUDE.md`).
     scripts/review-shot.mjs   the in-app purchase review screenshot -> fastlane/review/pro-review.png
     scripts/build-www.mjs     src/ -> www/ (refuses anything remote or any network call)
     scripts/smoke.mjs         headless check of www/: every change renders, spelling in all keys, phone layout
-    scripts/setup-ios.mjs     one-time template edits: audio plays with the silent switch on, page-coloured web view, no zoom
+    scripts/setup-ios.mjs     one-time template edits: audio plays with the silent switch on, page-colored web view, no zoom
     scripts/patch-capacitor-ios.cjs   iOS 16, arm64, encryption flag, privacy manifest
     scripts/make-icons.mjs    icon and launch images from icons/icon.svg
     .github/workflows/ios-testflight.yml   build, sign, upload to TestFlight
@@ -68,7 +68,7 @@ from `../_AppStoreData/`.
   localization, review screenshot and note entered)
 - 1.2 (build 9, 2026-12-03): chord cards no longer spill over the text on iOS 16, audio released so the lock screen
   stops showing "localhost", status-bar strip, iPad 44pt buttons, notch padding. Phone-tested; submitted 2026-12-03, Waiting for Review, automatic release.
-- 1.3 (2026-12-04, user's notes): voicing search keeps real voices (rows = voices, half-step neighbours resolve, ♭2̂/♭6̂
+- 1.3 (2026-12-04, user's notes): voicing search keeps real voices (rows = voices, half-step neighbors resolve, ♭2̂/♭6̂
   fall, no doubled 7ths or dominant 3rds); voice grid wraps and labels the bass; modulation labels as numerals
   (VI7 = V7); authentic cadence says the 7th is optional; Pro sheet music (Numbers | Notes switch, key chosen).
   The user chose to let 1.2 through review and ship this as 1.3. 1.2 went live by 2026-12-04; 1.3 (build 10) was

@@ -1,4 +1,4 @@
-// Chord Changes: the browser for the catalogue in changes.js, plus Quiz and Analyzer.
+// Chord Changes: the browser for the catalog in changes.js, plus Quiz and Analyzer.
 // Theory first: scale degrees and sources are always shown; letter names appear only when a key is chosen.
 //
 // Free and Pro: the core categories are free; PRO_CATEGORIES, the Quiz and the Analyzer need Pro.
@@ -904,7 +904,7 @@
     });
     const list = $('#an-matches');
     list.textContent = '';
-    if (!r.matches.length) list.append(el('li', 'empty', 'No changes from the catalogue found in this key. Try choosing the key yourself.'));
+    if (!r.matches.length) list.append(el('li', 'empty', 'No changes from the catalog found in this key. Try choosing the key yourself.'));
     for (const m of r.matches) {
       const li = el('li');
       const b = el('button', 'an-match');
