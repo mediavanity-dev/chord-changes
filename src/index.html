@@ -149,6 +149,8 @@
   .kb { fill: #2a2723; }
   .lh { fill: var(--t); }
   .rh { fill: var(--accent); }
+  .kadd { fill: none; stroke: var(--accent); stroke-width: 1.4; }
+  #play-add { margin-top: 8px; }
   @media (prefers-color-scheme: dark) { .sheet-card { border: 1px solid var(--faint); } }
   .kn { fill: var(--muted); font: 400 9px var(--sans); text-anchor: middle; }
   @media (prefers-color-scheme: dark) { .kw { fill: #d9d3c8; stroke: #6b665e; } .kb { fill: #0f0e0d; } }
@@ -341,6 +343,7 @@
           </div>
           <p class="note" id="play-note"></p>
           <div id="diagrams"></div>
+          <p class="note" id="play-add" hidden></p>
         </div>
       </section>
 

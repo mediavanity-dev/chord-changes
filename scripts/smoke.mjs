@@ -154,6 +154,30 @@ const diag = await page.evaluate(async () => {
   return out;
 });
 check(!diag.length, 'Play it yourself shows a keyboard or a chord box for every chord of every change' + (diag.length ? ': ' + diag.slice(0, 8).join(', ') : ''));
+const fullKeys = await page.evaluate(() => {
+  const out = [];
+  window.__cc.state.sound = 'piano';
+  for (const k of [-1, 3, 8]) {
+    window.__cc.state.keyIdx = k;
+    for (const ch of CHANGES) {
+      window.__cc.select(ch.id, true);
+      const tonic = document.querySelector('#play-note').textContent.match(/ in (\S+) (major|minor)/)[1];
+      document.querySelectorAll('#diagrams .dp').forEach((b, i) => {
+        const s = window.__cc.spell(ch.chords[i], tonic);
+        if (s.notes.length > 4) return;
+        const shown = new Set(b.getAttribute('aria-label').split(': ')[1].replace(/left hand |right hand |optional |\. Play$/g, '').split(/[ ,]+/).filter(Boolean));
+        const miss = s.notes.filter((n) => !shown.has(n));
+        if (miss.length) out.push(`${ch.id} ${s.symbol} lacks ${miss.join(' ')}`);
+      });
+    }
+  }
+  window.__cc.state.keyIdx = -1;
+  window.__cc.select('authentic', true);
+  const auth = { rings: document.querySelectorAll('#diagrams .dp')[1].querySelectorAll('.kadd').length, note: !document.querySelector('#play-add').hidden };
+  return { out, auth };
+});
+check(!fullKeys.out.length && fullKeys.auth.rings === 1 && fullKeys.auth.note,
+  'piano keyboards show every tone of each triad and seventh chord (left-out tones as open rings; V7–I\'s I has one, with the note below)' + (fullKeys.out.length || fullKeys.auth.rings !== 1 ? ': ' + JSON.stringify(fullKeys).slice(0, 300) : ''));
 
 // "How to type chords": every listed spelling reads as its chord type; C/E keeps its bass
 const helpBad = await page.evaluate(() => window.__cc.CHORD_HELP.flatMap(([, q, forms]) =>

@@ -327,6 +327,17 @@
     return `<svg viewBox="0 0 72 76" aria-hidden="true">${g}</svg>`;
   }
   const BLACK = new Set([1, 3, 6, 8, 10]);
+  function addedTones(v) {
+    if (v.s.pcs.length > 4) return [];
+    const have = new Set([v.bass, ...v.upper].map((m) => m % 12));
+    const up = [...new Set(v.upper)], mid = (Math.min(...up) + Math.max(...up)) / 2;
+    return v.s.pcs.filter((pc) => !have.has(pc)).map((pc) => {
+      let best = null;
+      for (let m = Math.min(...up) - 12; m <= Math.max(...up) + 12; m++)
+        if (m % 12 === pc && m > v.bass && !up.includes(m) && (best === null || Math.abs(m - mid) < Math.abs(best - mid))) best = m;
+      return best;
+    }).filter((m) => m !== null);
+  }
   // A keyboard over a fixed range, with the left hand's bass and the right hand's notes marked and named.
   function keyboard(v, lo, hi) {
     const W = 12, whites = [];
@@ -334,6 +345,9 @@
     const xOf = (m) => (BLACK.has(m % 12) ? whites.indexOf(m - 1) * W + W - 3.5 : whites.indexOf(m) * W);
     const name = (m) => v.s.notes[v.s.pcs.indexOf(m % 12)] || '';
     const marks = [{ m: v.bass, h: 'lh' }, ...[...new Set(v.upper)].map((m) => ({ m, h: 'rh' }))];
+    // A triad or seventh chord whose voice leading leaves a tone out (V7–I's tonic has no 5th): that tone, as an open ring
+    // in the right hand, nearest the middle of the hand, so the chord named above is there in full.
+    for (const m of addedTones(v)) marks.push({ m, h: 'kadd' });
     let g = '';
     whites.forEach((m, i) => { g += `<rect class="kw" x="${i * W + 0.5}" y="0.5" width="${W}" height="44"/>`; });
     for (let m = lo; m <= hi; m++) if (BLACK.has(m % 12) && whites.includes(m - 1)) g += `<rect class="kb" x="${xOf(m)}" y="0.5" width="7" height="27" rx="1"/>`;
@@ -360,6 +374,7 @@
     const wrap = $('#diagrams');
     wrap.className = guitar ? 'diagrams-g' : 'diagrams-p';
     const items = [];
+    let anyAdded = false;
     if (guitar) {
       const shapes = guitarShapes(ch, tonic);
       ch.chords.forEach((c, i) => {
@@ -375,13 +390,16 @@
       });
     } else {
       const vs = voicesFor(ch.chords, tonic);
-      const low = Math.min(...vs.map((v) => v.bass)), high = Math.max(...vs.map((v) => Math.max(...v.upper)));
+      const low = Math.min(...vs.map((v) => v.bass)), high = Math.max(...vs.map((v) => Math.max(...v.upper, ...addedTones(v))));
+      anyAdded = vs.some((v) => addedTones(v).length);
       let lo = low; while (![0, 5].includes(lo % 12)) lo--;          // from a C or an F
       let hi = high + 1; while (![4, 11].includes(hi % 12)) hi++;     // to an E or a B
       vs.forEach((v, i) => {
         const b = el('button', 'dp');
         b.dataset.i = i;
-        b.setAttribute('aria-label', `${ch.chords[i].rn}, ${v.s.symbol}: left hand ${v.s.bassName}, right hand ${[...new Set(v.upper)].map((m) => v.s.notes[v.s.pcs.indexOf(m % 12)]).join(' ')}. Play`);
+        const nm = (m) => v.s.notes[v.s.pcs.indexOf(m % 12)];
+        const add = addedTones(v);
+        b.setAttribute('aria-label', `${ch.chords[i].rn}, ${v.s.symbol}: left hand ${v.s.bassName}, right hand ${[...new Set(v.upper)].map(nm).join(' ')}${add.length ? ', optional ' + add.map(nm).join(' ') : ''}. Play`);
         const lab = el('span', 'dp-lab');
         lab.append(el('span', 'dg-rn', ch.chords[i].rn), el('span', 'dg-sym', v.s.symbol));
         b.append(lab);
@@ -391,6 +409,11 @@
       });
     }
     wrap.replaceChildren(...items);
+    const addNote = $('#play-add');
+    addNote.hidden = !anyAdded;
+    addNote.textContent = anyAdded
+      ? 'Open rings: a chord tone the voices leave out, so that each voice can move to its nearest note (see How the voices move). Add it for the full chord, or leave it out as the voices do.'
+      : '';
   }
 
   let voicesWidth = 0;
