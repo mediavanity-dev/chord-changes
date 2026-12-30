@@ -1,8 +1,10 @@
 // Terms that are explained when tapped. The first use of each on a page becomes a quiet link.
 // words: regex sources matched case-insensitively at word boundaries; longer, more specific terms come first.
 window.GLOSSARY = [
+  { id: 'motion', special: true, title: 'Root motion', words: [],
+    text: 'How far the root moves from one chord to the next, shown between the chords. A move can be named either way: a falling 5th (G down to C) lands on the same note as a rising 4th (G up to C). Theory names root motion by the falling 5th, the strongest motion in tonal harmony, and that is how the app plays the bass.' },
   { id: 'degree', special: true, title: 'Scale degrees: 1̂ 2̂ 3̂ …',
-    text: 'A number with a hat is a single note, named by its place in the key: 1̂ is the tonic, 5̂ the dominant, 7̂ the leading tone. ♭ or ♯ means lowered or raised from the major scale. Roman numerals (I, V7, ♭VI) are chords built on those notes; capitals are major, lower case minor.' },
+    text: 'A number with a hat is a single note, named by its place in the key: 1̂ is the tonic, 5̂ the dominant, 7̂ the leading tone. ♭ or ♯ means lowered or raised from the major scale. Roman numerals (I, V7, ♭VI) are chords built on those notes; capitals are major, lower case minor (and diminished).' },
   { id: 'secondary', words: ['secondary dominants?'], title: 'Secondary dominant',
     text: 'The dominant of a chord other than the tonic, written V7/x ("five of x"). It borrows a leading tone from outside the key so the next chord feels like a brief, temporary tonic.' },
   { id: 'tritone-sub', words: ['tritone substitut\\w*'], title: 'Tritone substitution',
@@ -30,9 +32,9 @@ window.GLOSSARY = [
   { id: 'harmonic-minor', words: ['harmonic minor'], title: 'Harmonic minor',
     text: 'Natural minor with 7̂ raised by a half step. That gives minor keys a leading tone and a major V / V7.' },
   { id: 'natural-minor', words: ['natural minor'], title: 'Natural minor (Aeolian)',
-    text: 'The minor scale with no raised notes: 1̂ 2̂ ♭3̂ 4̂ 5̂ ♭6̂ ♭7̂. Its V is minor and its 7th chord on ♭7̂ is major.' },
+    text: 'The minor scale with no raised notes: 1̂ 2̂ ♭3̂ 4̂ 5̂ ♭6̂ ♭7̂. Its V is minor and its chord on ♭7̂ is major (♭VII; with its 7th, ♭VII7).' },
   { id: 'melodic-minor', words: ['melodic minor'], title: 'Melodic minor',
-    text: 'Minor with both 6̂ and 7̂ raised (1̂ 2̂ ♭3̂ 4̂ 5̂ 6̂ 7̂). Jazz uses it for the minor tonic i6 and i(maj7).' },
+    text: 'Minor with both 6̂ and 7̂ raised (1̂ 2̂ ♭3̂ 4̂ 5̂ 6̂ 7̂). Jazz uses it for the minor tonic i(add6) and i(maj7).' },
   { id: 'mixolydian', words: ['mixolydian'], title: 'Mixolydian mode',
     text: 'Major with a lowered 7th (♭7̂). It gives the major ♭VII chord and the bluesy, rock sound of a dominant without a leading tone.' },
   { id: 'dorian', words: ['dorian'], title: 'Dorian mode',

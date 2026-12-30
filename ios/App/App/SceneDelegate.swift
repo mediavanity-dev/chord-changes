@@ -23,7 +23,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 }
 
-// The web view's controller: turns off zoom and matches the page's background (light or dark)
+// The web view's controller (pinch-zoom allowed, for reading) matches the page's background (light or dark)
 // so nothing flashes while it loads.
 class AppViewController: CAPBridgeViewController {
     private static let pageBackground = UIColor { traits in
@@ -38,9 +38,6 @@ class AppViewController: CAPBridgeViewController {
         webView?.isOpaque = false
         webView?.backgroundColor = AppViewController.pageBackground
         webView?.scrollView.backgroundColor = AppViewController.pageBackground
-        webView?.scrollView.minimumZoomScale = 1
-        webView?.scrollView.maximumZoomScale = 1
-        webView?.scrollView.bouncesZoom = false
         webView?.scrollView.alwaysBounceHorizontal = false
     }
 }

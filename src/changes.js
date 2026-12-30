@@ -6,7 +6,8 @@
 //   roman    the label shown
 //   function T (tonic), PD (pre-dominant), D (dominant), C (color / chromatic, no fixed function)
 //   source   where the chord comes from and why it is spelled the way it is
-//   opts     { bass: index of the chord tone in the bass, bars: length in bars }
+//   opts     { bass: index of the chord tone in the bass, bars: length in bars,
+//              rise: scale degrees in this chord that step up into the next, where the text says so ('4') }
 //
 // mode is the mode of the tonic: 'major' or 'minor'. Keys and note names are computed, never stored.
 
@@ -73,7 +74,7 @@ window.CHANGES = [
     summary: 'A minor-key half cadence where the bass slides down a half step to 5̂.',
     why: 'With iv in first inversion, the bass is ♭6̂. It falls a half step to 5̂ while the top voice rises from 4̂ to 5̂, so the outer voices converge on the dominant by contrary motion. That half-step descent in the bass echoes the Phrygian mode\'s ♭2̂–1̂, which gives the cadence its name. Baroque composers used it to end slow movements that lead straight into the next.',
     chords: [
-      c('4', 'm', 'iv⁶', 'PD', 'Diatonic to minor, in first inversion so ♭6̂ is in the bass.', { bass: 1 }),
+      c('4', 'm', 'iv⁶', 'PD', 'Diatonic to minor, in first inversion so ♭6̂ is in the bass.', { bass: 1, rise: ['4'] }),
       c('5', '', 'V', 'D', 'From harmonic minor: 7̂ is raised to make a leading tone.'),
     ],
   },
@@ -98,7 +99,7 @@ window.CHANGES = [
   {
     id: 'backdoor', cat: 'cadence', name: 'Backdoor cadence', aka: 'iv7–♭VII7–I', mode: 'major',
     summary: 'Approaching home from a whole step below instead of a fifth above.',
-    why: 'The usual "front door" is V7 resolving down a fifth. The backdoor dominant ♭VII7 sits a whole step below the tonic and has no leading tone. Instead its 4̂ falls to 3̂ and its ♭6̂ falls to 5̂, both by half step, while its root ♭7̂ steps up to 1̂. Jazz musicians hear iv7–♭VII7 as a ii–V that "should" go to ♭III but comes home to I instead.',
+    why: 'The usual "front door" is V7 resolving down a fifth. The backdoor dominant ♭VII7 sits a whole step below the tonic and has no leading tone. Instead its ♭6̂ falls to 5̂ by half step while its root ♭7̂ steps up to 1̂; when its 5th is played, 4̂ falls to 3̂ by half step too. Jazz musicians hear iv7–♭VII7 as a ii–V that "should" go to ♭III but comes home to I instead.',
     chords: [
       c('4', 'm7', 'iv7', 'PD', 'Borrowed from the parallel minor (♭6̂ is its 3rd).'),
       c('b7', '7', '♭VII7', 'D', 'Borrowed: built on ♭7̂, from minor/Mixolydian. A dominant substitute that contains 2̂, 4̂ and ♭6̂.'),
@@ -182,24 +183,24 @@ window.CHANGES = [
   {
     id: 'minor-ii-v-i', cat: 'dominant', name: 'Minor ii–V–i', aka: 'ii⌀7–V7♭9–i', mode: 'minor',
     summary: 'The same falling fifths, colored by minor-key notes.',
-    why: 'In minor, the ii chord is half-diminished because its 5th is ♭6̂. The dominant takes its leading tone from harmonic minor and keeps ♭6̂ as its ♭9. ♭6̂ sounds in both of the first two chords and falls to 5̂ at the arrival, which gives the minor cadence its darker, more urgent pull.',
+    why: 'In minor, the ii chord is half-diminished because its 5th is ♭6̂. The dominant takes its leading tone from harmonic minor and keeps ♭6̂ as its ♭9. ♭6̂ sounds in both of the first two chords, which gives the minor cadence its darker, more urgent pull. At the arrival it falls to 5̂, or, into i(add6) as here, it lifts to 6̂, the brighter minor-sixth color jazz players like on the tonic.',
     chords: [
       c('2', 'm7b5', 'ii⌀7', 'PD', 'Diatonic to natural minor: 2̂–4̂–♭6̂–1̂. Its ♭5 is ♭6̂ of the key.'),
       c('5', '7b9', 'V7♭9', 'D', 'From harmonic minor: raised 7̂ is the leading tone; the ♭9 is ♭6̂.'),
-      c('1', 'm6', 'i6', 'T', 'Minor tonic; jazz often adds the major 6th (from melodic minor).'),
+      c('1', 'm6', 'i(add6)', 'T', 'Minor tonic; jazz often adds the major 6th (from melodic minor).'),
     ],
   },
   {
     id: 'v-of-v', cat: 'dominant', name: 'Secondary dominant: V7/V', aka: 'II7–V7', mode: 'major',
     summary: 'The dominant of the dominant, giving V a leading tone of its own.',
-    why: 'A secondary dominant briefly treats another chord as a temporary tonic. Here 4̂ is raised to ♯4̂, the leading tone of 5̂, turning the diatonic ii into a dominant seventh. ♯4̂ rises into 5̂ and the root falls a fifth, so V arrives with the force of a cadence before it resolves home.',
+    why: 'A secondary dominant briefly treats another chord as a temporary tonic. Here 4̂ is raised to ♯4̂, the leading tone of 5̂, turning the diatonic ii into a dominant seventh. The root falls a fifth, so V arrives with the force of a cadence before it resolves home. Into a plain V triad, ♯4̂ rises to 5̂; into V7, as here, it usually slips down a half step to 4̂, the new chord\'s 7th.',
     chords: [
       c('1', 'maj7', 'Imaj7', 'T', 'Diatonic tonic.'),
       c('2', '7', 'V7/V', 'D', 'Built on 2̂ with 4̂ raised to ♯4̂, the leading tone of 5̂.'),
       c('5', '7', 'V7', 'D', 'Diatonic dominant, tonicized for a moment.'),
       c('1', 'maj7', 'Imaj7', 'T', 'Diatonic tonic.'),
     ],
-    heard: 'Bar 3 of "Take the A Train".',
+    heard: 'Bars 3–4 of "Take the A Train" (there II7 passes through ii7 on its way to V7).',
   },
   {
     id: 'v-of-ii', cat: 'dominant', name: 'Secondary dominant: V7/ii', aka: 'VI7–ii7', mode: 'major',
@@ -225,7 +226,7 @@ window.CHANGES = [
   {
     id: 'v-of-iv', cat: 'dominant', name: 'Secondary dominant: V7/IV', aka: 'I7–IV', mode: 'major',
     summary: 'The tonic itself becomes a dominant pointing to IV.',
-    why: 'Adding ♭7̂ to the tonic creates a tritone between 3̂ and ♭7̂. It resolves like any dominant: 3̂ rises to 4̂ and ♭7̂ falls to 6̂. The tonic loses its stability at the moment it gains ♭7̂, so the ear is pushed toward IV.',
+    why: 'Adding ♭7̂ to the tonic creates a tritone between 3̂ and ♭7̂. It resolves like any dominant: 3̂ rises to 4̂ and ♭7̂ falls to 6̂ (into IVmaj7, 3̂ can stay as the new chord\'s 7th, as here). The tonic loses its stability at the moment it gains ♭7̂, so the ear is pushed toward IV.',
     chords: [
       c('1', 'maj7', 'Imaj7', 'T', 'Diatonic tonic.'),
       c('1', '7', 'V7/IV', 'D', 'The tonic with ♭7̂ added; its 3rd (3̂) is the leading tone of 4̂.'),
@@ -246,7 +247,7 @@ window.CHANGES = [
   {
     id: 'vii-of-v', cat: 'dominant', name: 'Secondary leading-tone chord', aka: 'vii°7/V · ♯iv°7–V', mode: 'major',
     summary: 'A diminished seventh on ♯4̂ that slides up into V.',
-    why: 'Just as vii°7 is a rootless V7♭9, ♯iv°7 is a rootless V7♭9 of V. Its root ♯4̂ is the leading tone of 5̂, and every other voice moves by step into the dominant. It is the chromatic bass climb 4̂–♯4̂–5̂ in harmony.',
+    why: 'Just as vii°7 is a rootless V7♭9, ♯iv°7 is a rootless V7♭9 of V. Its root ♯4̂ is the leading tone of 5̂, and its other notes move by step into the dominant, except one that leaps to V7\'s 7th (4̂). It is the chromatic bass climb 4̂–♯4̂–5̂ in harmony.',
     chords: [
       c('4', 'maj7', 'IVmaj7', 'PD', 'Diatonic IV.'),
       c('#4', 'dim7', 'vii°7/V', 'D', 'Built on ♯4̂, the leading tone of 5̂: ♯4̂–6̂–1̂–♭3̂.'),
@@ -300,14 +301,14 @@ window.CHANGES = [
     why: 'Two dominant sevenths a tritone apart share the same tritone: the 3rd and 7th of V7 (7̂ and 4̂) are the 7th and 3rd of ♭II7. The substitute keeps the essential tension of V7 but puts ♭2̂ in the bass, which slides down a half step to 1̂. The bass line ii–♭II–I becomes chromatic.',
     chords: [
       c('2', 'm7', 'ii7', 'PD', 'Diatonic.'),
-      c('b2', '7', '♭II7', 'D', 'Built on ♭2̂, a tritone from 5̂. It shares 4̂ and 7̂ with V7.'),
+      c('b2', '7', '♭II7', 'D', 'Built on ♭2̂, a tritone from 5̂. It shares 4̂ and 7̂ with V7 (7̂ spelled as ♭1̂).'),
       c('1', 'maj7', 'Imaj7', 'T', 'Diatonic tonic.'),
     ],
   },
   {
     id: 'related-ii-tritone', cat: 'sub', name: 'Related ii of the tritone sub', aka: '♭vi7–♭II7–I', mode: 'major',
-    summary: 'The tritone substitute gets its own ii, so the whole ii–V slides down a half step.',
-    why: 'If ♭II7 is a dominant, it can have its own ii, which is a minor seventh on ♭6̂. The result is a complete ii–V a half step above the expected one, landing on I by half-step root motion.',
+    summary: 'The tritone substitute gets its own ii, so the ii–V of the key a half step up resolves down into I.',
+    why: 'If ♭II7 is a dominant, it can have its own ii, which is a minor seventh on ♭6̂. The result is the complete ii–V of ♭II, a tritone away from the usual ii7–V7, which then drops a half step into I.',
     chords: [
       c('b6', 'm7', '♭vi7', 'PD', 'Built on ♭6̂: the ii of ♭II7.'),
       c('b2', '7', '♭II7', 'D', 'Tritone substitute for V7.'),
@@ -395,7 +396,7 @@ window.CHANGES = [
   {
     id: 'borrowed-biii', cat: 'borrowed', name: 'Borrowed ♭III', aka: 'I–♭III–IV', mode: 'major',
     summary: 'A major chord on ♭3̂ brings the minor third into a major key.',
-    why: '♭III is the relative major of the parallel minor, so it carries ♭3̂ and ♭7̂, the two "blue" notes. Placed next to the major tonic, the clash between 3̂ and ♭3̂ gives rock and soul a defiant edge. The root then usually steps up to IV.',
+    why: '♭III is the relative major of the parallel minor, so it carries ♭3̂ and ♭7̂, two of the "blue" notes. Placed next to the major tonic, the clash between 3̂ and ♭3̂ gives rock and soul a defiant edge. The root then usually steps up to IV.',
     chords: [
       c('1', '', 'I', 'T', 'Diatonic tonic.'),
       c('b3', '', '♭III', 'C', 'Borrowed from the parallel minor: major triad on ♭3̂ (♭3̂–5̂–♭7̂).'),
@@ -415,11 +416,11 @@ window.CHANGES = [
     ],
   },
   {
-    id: 'borrowed-iv-minor6', cat: 'borrowed', name: 'Minor iv6', aka: 'iv6–I', mode: 'major',
+    id: 'borrowed-iv-minor6', cat: 'borrowed', name: 'Minor iv with added 6th', aka: 'iv(add6)–I', mode: 'major',
     summary: 'The jazz version of the minor plagal cadence.',
-    why: 'Adding the 6th to iv puts 2̂ into the chord, so iv6 holds both ♭6̂ (falling to 5̂) and 2̂ (falling to 1̂). It overlaps with the backdoor dominant ♭VII7 (they share three notes), which is why iv6 resolves to I so convincingly.',
+    why: 'Adding the 6th to iv puts 2̂ into the chord, so iv(add6) holds both ♭6̂ (falling to 5̂) and 2̂ (falling to 1̂). It overlaps with the backdoor dominant ♭VII7 (they share three notes), which is why iv(add6) resolves to I so convincingly.',
     chords: [
-      c('4', 'm6', 'iv6', 'PD', 'Borrowed from the parallel minor, with 2̂ added as the 6th.'),
+      c('4', 'm6', 'iv(add6)', 'PD', 'Borrowed from the parallel minor, with 2̂ added as the 6th.'),
       c('1', 'maj7', 'Imaj7', 'T', 'Diatonic tonic.'),
     ],
   },
@@ -535,7 +536,7 @@ window.CHANGES = [
   {
     id: 'i-vi7-ii-v', cat: 'turnaround', name: 'I–VI7–ii–V', aka: 'Turnaround with V7/ii', mode: 'major',
     summary: 'The standard turnaround with vi made into a secondary dominant.',
-    why: 'Raising 1̂ to ♯1̂ turns vi7 into VI7, the dominant of ii. The ♯1̂ leads up a half step into 2̂, so the motion toward ii is stronger, and the line 1̂–♯1̂–2̂ appears in an inner voice.',
+    why: 'Raising 1̂ to ♯1̂ turns vi7 into VI7, the dominant of ii. ♯1̂ sits a half step from both 2̂ and 1̂, so the motion toward ii is stronger. Into a ii triad it rises to 2̂; into ii7, as here, it usually slips down to 1̂, the 7th of ii7, a chromatic line in an inner voice.',
     chords: [
       c('1', 'maj7', 'Imaj7', 'T', 'Diatonic tonic.'),
       c('6', '7', 'V7/ii', 'D', 'Built on 6̂ with ♯1̂.'),
@@ -557,7 +558,7 @@ window.CHANGES = [
   {
     id: 'tritone-turnaround', cat: 'turnaround', name: 'Tritone-sub turnaround', aka: 'I–♭III7–ii–♭II7', mode: 'major',
     summary: 'Both dominants of I–VI7–ii–V7 replaced by their tritone substitutes.',
-    why: '♭III7 substitutes for VI7 (the V of ii) and ♭II7 substitutes for V7. Each substitute keeps the original tritone, and the bass becomes a chromatic descent: 1̂–♭3̂–2̂–♭2̂–1̂.',
+    why: '♭III7 substitutes for VI7 (the V of ii) and ♭II7 substitutes for V7. Each substitute keeps the original tritone, and after a leap up to ♭3̂ the bass descends chromatically: ♭3̂–2̂–♭2̂–1̂.',
     chords: [
       c('1', 'maj7', 'Imaj7', 'T', 'Diatonic tonic.'),
       c('b3', '7', '♭III7', 'D', 'Tritone substitute for V7/ii.'),
@@ -732,7 +733,7 @@ window.CHANGES = [
   {
     id: 'pachelbel', cat: 'modal', name: 'Pachelbel progression', aka: 'I–V–vi–iii–IV–I–IV–V', mode: 'major',
     summary: 'A descending bass pattern harmonized by alternating falling fourths and rising seconds.',
-    why: 'The roots alternate falling a fourth and rising a step (I–V, vi–iii, IV–I), while the bass line implied by the chords walks down the scale. Every chord is diatonic; the pattern\'s regularity is what makes it endlessly repeatable as a ground bass.',
+    why: 'The roots alternate falling a fourth and rising a step (I–V, vi–iii, IV–I), while the melody above them walks down the scale (3̂–2̂–1̂–7̂–6̂–5̂–6̂–7̂); with V and iii in first inversion, as many pop songs play it, the bass walks down too. Every chord is diatonic; the pattern\'s regularity is what makes it endlessly repeatable as a ground bass.',
     chords: [
       c('1', '', 'I', 'T', 'Diatonic.'),
       c('5', '', 'V', 'D', 'Diatonic.'),
@@ -763,14 +764,14 @@ window.CHANGES = [
 
   // ───────────────────────── Line clichés
   {
-    id: 'minor-cliche', cat: 'line', name: 'Minor line cliché', aka: 'i–i(maj7)–i7–i6', mode: 'minor',
+    id: 'minor-cliche', cat: 'line', name: 'Minor line cliché', aka: 'i–i(maj7)–i7–i(add6)', mode: 'minor',
     summary: 'The tonic holds while one inner voice descends chromatically.',
     why: 'Nothing changes function: every chord is the minor tonic. One voice falls 1̂–7̂–♭7̂–6̂ by half steps, creating motion and tension over a static harmony. It usually leads on to iv, where the line continues.',
     chords: [
       c('1', 'm', 'i', 'T', 'Minor tonic; the moving voice is on 1̂.'),
       c('1', 'mMaj7', 'i(maj7)', 'T', 'The voice falls to 7̂ (from harmonic minor).'),
       c('1', 'm7', 'i7', 'T', 'The voice falls to ♭7̂ (natural minor).'),
-      c('1', 'm6', 'i6', 'T', 'The voice falls to 6̂ (Dorian / melodic minor).'),
+      c('1', 'm6', 'i(add6)', 'T', 'The voice falls to 6̂ (Dorian / melodic minor).'),
     ],
     heard: '"My Funny Valentine".',
   },
@@ -787,13 +788,13 @@ window.CHANGES = [
     heard: '"Something" (The Beatles).',
   },
   {
-    id: 'major-cliche-up', cat: 'line', name: 'Ascending major line cliché', aka: 'I–I+–I6–I7', mode: 'major',
+    id: 'major-cliche-up', cat: 'line', name: 'Ascending major line cliché', aka: 'I–I+–I(add6)–I7', mode: 'major',
     summary: 'The fifth of the tonic rises chromatically.',
     why: 'One voice climbs 5̂–♯5̂–6̂–♭7̂ over a held tonic. The augmented chord in the middle is pure voice leading, and the last step again turns the tonic into V7/IV, so the line usually opens onto IV.',
     chords: [
       c('1', '', 'I', 'T', 'Diatonic tonic.'),
       c('1', 'aug', 'I+', 'T', 'The 5th is raised to ♯5̂.'),
-      c('1', '6', 'I6', 'T', 'The voice reaches 6̂.'),
+      c('1', '6', 'I(add6)', 'T', 'The voice reaches 6̂.'),
       c('1', '7', 'I7', 'D', 'The voice reaches ♭7̂: V7/IV.'),
     ],
   },
