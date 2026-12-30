@@ -84,7 +84,8 @@ from `../_AppStoreData/`.
   the texts (7ths and dominant 4̂ fall, six-four falls, no parallel 5ths/8ves, no doubled tendency tones; smoke checks
   every key); Analyzer key scoring, inversion figures and matching fixed; added sixths written (add6); cards name
   inversions; root-motion glossary entry; free version hides Quiz/Analyze/Notes instead of PRO tags; pinch-zoom on.
-  Pro description to become "All 71 changes, sheet music, diagrams, Quiz, Analyzer" (53 of 55 characters).
+  Pro description to become "All 71 changes, sheet music, diagrams, Quiz, Analyzer" (53 of 55 characters): the API
+  refuses to edit the approved text, so change it on the purchase page when 1.5 is submitted (`node scripts/iap-description.mjs` checks).
 - Submitted 2026-11-28 as 1.0 (build 3); removed from review 2026-11-29, renamed to 1.1 (allowed before the first
   release) and resubmitted with build 6 (guitar sound, chord-typing guide, silent-switch fix) and Pro. Automatic release.
 - The guitar is synthesized (Karplus-Strong string, body resonances and room as a convolver); its tuning is checked by
