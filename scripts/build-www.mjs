@@ -17,7 +17,8 @@ mkdirSync(join(out, 'vendor'), { recursive: true });
 copyFileSync(join(root, 'node_modules', '@capacitor', 'core', 'dist', 'index.js'), join(out, 'vendor', 'capacitor-core.js'));
 
 const html = readFileSync(join(src, 'index.html'), 'utf8');
-if (!/user-scalable=no/.test(html)) throw new Error('index.html: the viewport must turn off zoom in the app');
+// Pinch-zoom stays on (low vision); double-tap zoom is off on controls through touch-action: manipulation
+if (/user-scalable=no|maximum-scale=1\b/.test(html) || !/touch-action: manipulation/.test(html)) throw new Error('index.html: keep pinch-zoom on and double-tap zoom off on controls');
 if (!/connect-src 'none'/.test(html)) throw new Error("index.html: the content security policy must keep connect-src 'none'");
 if (/<(script|link|img)[^>]+(src|href)="https?:/i.test(html)) throw new Error('index.html loads something remote; the app must work offline');
 for (const f of readdirSync(src).filter((f) => /\.(js|html|css)$/.test(f))) {

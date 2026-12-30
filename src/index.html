@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
 <title>Chord Changes</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%239a4a26'/%3E%3Ctext x='16' y='22' font-family='Georgia' font-size='16' fill='white' text-anchor='middle'%3EV%E2%86%92I%3C/text%3E%3C/svg%3E">
@@ -24,6 +24,7 @@
   body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
   button, select, input { font: inherit; color: inherit; }
   [hidden] { display: none !important; }
+  button, select, input, a { touch-action: manipulation; }   /* quick repeated taps play, never zoom */
   /* The status bar sits over the page in the app: give it the page's color so text never scrolls under the clock */
   body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 10; pointer-events: none; }
 
@@ -70,15 +71,17 @@
     border-radius: 10px; background: var(--panel); cursor: pointer; transition: border-color .15s, transform .15s; }
   .chord-in { display: flex; flex-direction: column; align-items: center; }
   .chord:hover { border-color: var(--muted); }
-  .chord.playing { border-color: var(--accent); transform: translateY(-2px); }
+  .chord.playing { border-color: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) { .chord.playing { transform: translateY(-2px); } }
   .rn { font: 400 28px/1.1 var(--serif); white-space: nowrap; }
   .quality { font-size: 12px; color: var(--muted); margin-top: 4px; white-space: nowrap; }
   .sym { font-weight: 600; color: var(--accent); margin-top: 8px; font-size: 15px; white-space: nowrap; }
   .notes { font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .fn { font: 600 9.5px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; margin-top: 9px; }
+  .fn { font: 600 9.5px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; margin-top: 9px; white-space: nowrap; }
   .fn-T { color: var(--t); } .fn-PD { color: var(--pd); } .fn-D { color: var(--d); } .fn-C { color: var(--c); }
   .bars { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
   .motion { font-size: 11px; color: var(--muted); white-space: nowrap; padding: 0 2px; }
+  button.motion { border: 0; background: none; font-family: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 
   .controls { display: flex; flex-direction: column; gap: 8px; }
   .ctl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -121,6 +124,34 @@
   .src-body { display: flex; flex-direction: column; gap: 2px; }
   .src-key { font-size: 13px; color: var(--accent); }
   .heard { color: var(--muted); margin: 0; }
+
+  /* Play it yourself (Pro): guitar shapes and piano keyboards */
+  .diagrams-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px 8px; }
+  .dg { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 4px 6px; border: 1px solid var(--faint);
+    border-radius: 12px; background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; }
+  .dg svg { width: 100%; max-width: 92px; margin-top: 6px; }
+  .dg-rn { font: 400 17px/1.2 var(--serif); }
+  .dg-sym { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .dg.playing, .dp.playing { border-color: var(--accent); background: var(--accent-soft); }
+  .diagrams-p { display: flex; flex-direction: column; gap: 6px; }
+  .dp { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 8px; padding: 8px 8px 6px; border: 1px solid var(--faint);
+    border-radius: 12px; background: var(--panel); color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
+  .dp svg { width: 100%; max-width: 520px; display: block; }
+  .dp-lab { display: flex; flex-direction: column; }
+  .gl { stroke: var(--muted); stroke-width: .8; }
+  .nut { stroke: var(--ink); stroke-width: 3; }
+  .gdot { fill: var(--ink); }
+  .gf { fill: var(--panel); font: 600 6.5px var(--sans); text-anchor: middle; }
+  .gx { fill: var(--muted); font: 400 9px var(--sans); text-anchor: middle; }
+  .go { fill: none; stroke: var(--ink); stroke-width: .9; }
+  .gfr { fill: var(--muted); font: 400 8px var(--sans); }
+  .kw { fill: #fffdf9; stroke: var(--muted); stroke-width: .7; }
+  .kb { fill: #2a2723; }
+  .lh { fill: var(--t); }
+  .rh { fill: var(--accent); }
+  @media (prefers-color-scheme: dark) { .sheet-card { border: 1px solid var(--faint); } }
+  .kn { fill: var(--muted); font: 400 9px var(--sans); text-anchor: middle; }
+  @media (prefers-color-scheme: dark) { .kw { fill: #d9d3c8; stroke: #6b665e; } .kb { fill: #0f0e0d; } }
 
   /* Quiz */
   .quiz-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 30px 0 22px; }
@@ -203,11 +234,11 @@
     /* The progression reads top to bottom: one row per chord, with the root motion between rows */
     .prog { flex-direction: column; align-items: stretch; gap: 0; margin: 26px 0 0; }
     .chord { width: 100%; min-width: 0; padding: 12px 14px; text-align: left; transition: border-color .15s, background-color .15s; }
-    .chord-in { display: grid; grid-template-columns: 104px 1fr auto; grid-template-areas: "rn q sym" "rn fn notes" "rn bars bars";
+    .chord-in { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; grid-template-areas: "rn q sym" "rn fn notes" "rn bars bars";
       align-items: center; column-gap: 12px; row-gap: 2px; }
     .chord.playing { transform: none; background: var(--accent-soft); }
     .rn { grid-area: rn; font-size: 24px; white-space: normal; min-width: 0; line-height: 1.15; } /* a long label wraps, never overlaps */
-    .quality { grid-area: q; margin: 0; font-size: 13px; color: var(--ink); }
+    .quality { grid-area: q; margin: 0; font-size: 13px; color: var(--ink); white-space: normal; min-width: 0; }
     .fn { grid-area: fn; margin: 0; }
     .sym { grid-area: sym; margin: 0; text-align: right; font-size: 16px; }
     .notes { grid-area: notes; text-align: right; }
@@ -224,6 +255,7 @@
     #play { flex: 1 0 auto; }
     #view-changes .ctl-row select.btn { min-width: 0; flex: 0 1 auto; padding-left: 9px; padding-right: 20px; background-position: right 7px center; }
     #view-changes #sound-select { flex-shrink: 0; }
+    #view-changes #key-select { min-width: 78px; }
 
     h3 { margin-top: 36px; }
     .vh-row { margin-top: 36px; }
@@ -231,6 +263,13 @@
     .src { grid-template-columns: 80px 1fr; gap: 12px; }
     .src-rn { font-size: 18px; }
     .sheet-card { padding: 24px 20px 18px; }
+  }
+  /* The smallest iPhones: four controls still fit on one row, the key name readable */
+  @media (max-width: 350px) {
+    #view-changes .ctl-row { gap: 4px; }
+    #view-changes .ctl-row .btn { padding-left: 8px; padding-right: 8px; font-size: 14px; }
+    #view-changes .ctl-row select.btn { padding-left: 7px; padding-right: 16px; background-position: right 4px center; }
+    #view-changes #key-select { min-width: 72px; }
   }
 </style>
 </head>
@@ -244,8 +283,8 @@
       </div>
       <nav class="tabs">
         <button class="tab on" data-view="changes">Changes</button>
-        <button class="tab" data-view="quiz">Quiz<span class="pro-mark">PRO</span></button>
-        <button class="tab" data-view="analyze">Analyze<span class="pro-mark">PRO</span></button>
+        <button class="tab" data-view="quiz">Quiz</button>
+        <button class="tab" data-view="analyze">Analyze</button>
       </nav>
       <input id="search" class="search" type="search" placeholder="Search changes or numerals" autocomplete="off" enterkeyhint="search">
     </div>
@@ -279,7 +318,7 @@
         <div class="vh-row">
           <h3>How the voices move</h3>
           <div class="seg" id="voice-view" role="group" aria-label="Show as" hidden>
-            <button data-v="numbers">Numbers</button><button data-v="notes">Notes<span class="pro-mark">PRO</span></button>
+            <button data-v="numbers">Numbers</button><button data-v="notes">Notes</button>
           </div>
         </div>
         <p class="note" id="voices-note"></p>
@@ -291,6 +330,17 @@
         <div id="d-heard" hidden>
           <h3>Heard in</h3>
           <p class="heard" id="d-heard-text"></p>
+        </div>
+
+        <div id="d-play" hidden>
+          <div class="vh-row">
+            <h3>Play it yourself</h3>
+            <div class="seg" id="play-view" role="group" aria-label="Instrument">
+              <button data-v="piano">Piano</button><button data-v="guitar">Guitar</button>
+            </div>
+          </div>
+          <p class="note" id="play-note"></p>
+          <div id="diagrams"></div>
         </div>
       </section>
 
@@ -345,13 +395,14 @@
 <div id="term-card" hidden role="dialog"><b></b><p></p></div>
 
 <div id="pro-sheet" hidden>
-  <div class="sheet-card" role="dialog" aria-labelledby="pro-title">
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="pro-title">
     <div id="pro-offer">
       <h2 id="pro-title">Chord Changes Pro</h2>
       <p>Everything in the free version, plus:</p>
       <ul>
         <li><span id="pro-count">27</span> more changes: substitutions (tritone, Coltrane, diminished), borrowed chords, the Neapolitan and augmented sixths, chromatic mediants, line clichés and modulations</li>
         <li>Sheet music: every change on the treble and bass staff, in any key</li>
+        <li>Play it yourself: piano keyboards or guitar chord shapes for every change, in any key</li>
         <li>Quiz: name the change by ear, in any key</li>
         <li>Analyzer: type a song's chords to find its key, Roman numerals and the changes inside</li>
       </ul>
@@ -373,6 +424,7 @@
 <script src="compare.js"></script>
 <script src="glossary.js"></script>
 <script src="notation.js"></script>
+<script src="shapes.js"></script>
 <script src="app.js"></script>
 <script type="module" src="boot.js"></script>
 </body>

@@ -4,7 +4,7 @@
 //  - known spellings and degrees; the key picker; Hear it and Compare playback
 //  - glossary terms open their definitions
 //  - Quiz and Analyzer (detects keys and finds the changes in known progressions)
-//  - the free version (?free): Pro changes hidden, one upgrade row, Quiz opens the Pro sheet
+//  - the free version (?free): Pro changes, Quiz, Analyze and Notes hidden (not locked), one upgrade row
 //  - a simulated iPhone: Pro off until StoreKit says otherwise; buying through the bridge unlocks it
 //  - phone layout: list first, back gesture, no sideways scroll, controls in thumb reach
 import { createServer } from 'node:http';
@@ -97,6 +97,64 @@ check(await sp('neapolitan', '♭II⁶', 'C') === 'D♭/F: D♭ F A♭', 'Neapol
 check(await page.evaluate(() => [['C♭', 'C'], ['A♭', 'C'], ['F♯', 'C'], ['B', 'E♭']].map(([n, k]) => window.__cc.degreeOf(n, k)).join(' ')) === '♭1̂ ♭6̂ ♯4̂ ♯5̂',
   'scale degrees: C♭ ♭1̂, A♭ ♭6̂, F♯ ♯4̂ in C; B is ♯5̂ in E♭');
 
+check(await sp('leading-tone', 'vii°7', 'G♯') === 'F𝄪°7: F𝄪 A♯ C♯ E', 'vii°7 in G♯ minor keeps its root letter: F𝄪°7, not G°7');
+
+// Voice leading as taught: no parallel perfect 5ths or octaves (bass included) in any change, in any key;
+// the cadential six-four's 6th and 4th fall, the Phrygian cadence's top voice rises 4̂–5̂ against the bass
+const vl = await page.evaluate(() => {
+  const { voicesFor, MAJOR_KEYS, MINOR_KEYS, degreeOf } = window.__cc;
+  const out = [];
+  for (const ch of CHANGES) for (const k of ch.mode === 'minor' ? MINOR_KEYS : MAJOR_KEYS) {
+    const vs = voicesFor(ch.chords, k);
+    for (let i = 1; i < vs.length; i++) {
+      const a = vs[i - 1], b = vs[i];
+      if (a.upper.length !== b.upper.length) continue;
+      const A = [...a.upper, a.bass], B = [...b.upper, b.bass];
+      for (let x = 0; x < A.length; x++) for (let y = x + 1; y < A.length; y++) {
+        if (A[x] === B[x] && A[y] === B[y]) continue;
+        const i1 = (((A[x] - A[y]) % 12) + 12) % 12, i2 = (((B[x] - B[y]) % 12) + 12) % 12;
+        if ((i1 === 7 && i2 === 7) || (i1 === 0 && i2 === 0 && A[x] !== A[y] && B[x] !== B[y])) out.push(`${ch.id} in ${k}: ${ch.chords[i - 1].rn}→${ch.chords[i].rn}`);
+      }
+    }
+  }
+  const top = (id, k) => voicesFor(CHANGES.find((c) => c.id === id).chords, k).map((v) => Math.max(...v.upper));
+  const ph = top('phrygian-half', 'C'), c64 = voicesFor(CHANGES.find((c) => c.id === 'cadential64').chords, 'C');
+  return { par: out, phrygian: ph[1] - ph[0], six4: [...c64[0].upper].sort().join() + '>' + [...c64[1].upper].sort().join() };
+});
+check(!vl.par.length, 'no parallel 5ths or octaves in any change, any key' + (vl.par.length ? ': ' + vl.par.slice(0, 8).join(', ') : ''));
+check(vl.phrygian === 2, 'Phrygian half cadence: the top voice rises 4̂ to 5̂');
+check(vl.six4 === '60,64,67>59,62,65', 'cadential six-four in C: C E G over G move to B D F (6th and 4th fall)');
+
+// Play it yourself (Pro): a guitar shape for every chord of every change in every key; both views render
+const shapeMiss = await page.evaluate(() => {
+  const { spell, MAJOR_KEYS, MINOR_KEYS } = window.__cc, out = [];
+  for (const ch of CHANGES) for (const k of ch.mode === 'minor' ? MINOR_KEYS : MAJOR_KEYS) {
+    const sp = ch.chords.map((c) => spell(c, k)), pl = Shapes.plan(sp);
+    pl.forEach((sh, i) => {
+      if (!sh) { out.push(`${ch.id} ${sp[i].symbol}`); return; }
+      const lowest = sh.frets.findIndex((f) => f !== null), open = [40, 45, 50, 55, 59, 64];
+      if ((open[lowest] + sh.frets[lowest]) % 12 !== sp[i].bassPc) out.push(`${ch.id} ${sp[i].symbol}: wrong bass`);
+      if (sh.midi.some((m) => !sp[i].pcs.includes(m % 12))) out.push(`${ch.id} ${sp[i].symbol}: foreign note`);
+    });
+  }
+  return out;
+});
+check(!shapeMiss.length, 'a playable guitar shape, with the right bass and only chord tones, for every chord in every key' + (shapeMiss.length ? ': ' + shapeMiss.slice(0, 8).join(', ') : ''));
+const diag = await page.evaluate(async () => {
+  const out = [];
+  for (const sound of ['piano', 'guitar']) {
+    window.__cc.state.sound = sound;
+    for (const ch of CHANGES) {
+      window.__cc.select(ch.id, true);
+      const n = document.querySelectorAll(sound === 'guitar' ? '#diagrams .dg svg' : '#diagrams .dp svg').length;
+      if (document.querySelector('#d-play').hidden || n !== ch.chords.length) out.push(sound + ' ' + ch.id);
+    }
+  }
+  window.__cc.state.sound = 'piano';
+  return out;
+});
+check(!diag.length, 'Play it yourself shows a keyboard or a chord box for every chord of every change' + (diag.length ? ': ' + diag.slice(0, 8).join(', ') : ''));
+
 // "How to type chords": every listed spelling reads as its chord type; C/E keeps its bass
 const helpBad = await page.evaluate(() => window.__cc.CHORD_HELP.flatMap(([, q, forms]) =>
   forms.split(' · ').filter((f) => window.__cc.parseChord(f)?.q !== q).map((f) => `${f}→${window.__cc.parseChord(f)?.q}`)));
@@ -145,8 +203,9 @@ const staff = await page.evaluate(() => ({
   labels: [...document.querySelectorAll('#voices .staff .nlabel')].map((t) => t.textContent).join(' '),
 }));
 check(staff.bars === 3 && staff.labels === 'I VI7 = V7 II = I', 'Notes: one bar per chord, labelled (' + staff.labels + ')');
-// E major has four sharps: I (three voices and the bass) needs no accidentals, C♯7 one (E♯), F♯ one (A♯)
-check(staff.heads.join(',') === '4,5,5', 'Notes: accidentals only where the key signature does not cover them (' + staff.heads.join(',') + ')');
+// E major has four sharps: I (three voices and the bass) needs no accidentals, C♯7 one (E♯), F♯ one (A♯); the F♯ chord
+// is the textbook resolution of V7 (2̂ and 7̂ both to 1̂, 4̂ to 3̂), its doubled root one head in unison
+check(staff.heads.join(',') === '4,5,4', 'Notes: accidentals only where the key signature does not cover them (' + staff.heads.join(',') + ')');
 await page.click('#play');
 await page.waitForTimeout(300);
 check(await page.$('#voices .staff .nchord.playing') !== null, 'Hear it lights the bar being played');
@@ -227,7 +286,17 @@ const an = (text, key) => page.evaluate(([t, k]) => { const r = window.__cc.anal
 let r = await an('Dm7 G7 Cmaj7');
 check(r.key === 'C major' && r.romans === 'ii7 V7 Imaj7' && r.ids.includes('ii-v-i'), 'Dm7 G7 Cmaj7: C major, ii7 V7 Imaj7, finds ii–V–I');
 r = await an('Am7 D7 Gmaj7 Cmaj7 F#m7b5 B7 Em');
-check(r.key === 'G major' && r.ids[0] === 'relative-cycle' && !r.ids.includes('aug-dominant') && !r.ids.includes('sus-dominant'), 'Autumn Leaves: G major, the cycle into the relative minor first, no false 7♯5/sus matches');
+check(r.key === 'E minor' && r.romans === 'iv7 ♭VII7 ♭IIImaj7 ♭VImaj7 ii⌀7 V7 i' && r.ids.includes('minor-ii-v-i') && !r.ids.includes('aug-dominant') && !r.ids.includes('sus-dominant'), 'Autumn Leaves: E minor, finds the minor ii–V–i, no false 7♯5/sus matches');
+for (const [text, key] of [['Am F C G', 'A minor'], ['Cm Ab Bb Cm', 'C minor'], ['C D/F# G', 'G major'], ['E7 A7 D7 G7 C', 'C major'], ['C Cmaj7 C7 F', 'C major']]) {
+  r = await an(text);
+  check(r.key === key, `${text}: ${key} (got ${r.key})`);
+}
+r = await an('C F C G7 C');
+check(!r.ids.includes('cadential64'), 'I–V7–I in root position is not a cadential six-four (inversions must match)');
+r = await an('C/G G7 C');
+check(r.romans === 'I⁶₄ V7 I' && r.ids.includes('cadential64'), 'C/G G7 C: I⁶₄ figure from the slash bass, cadential six-four found');
+r = await an('Cm Ab7 G7 Cm');
+check(!r.ids.includes('italian6') && !r.ids.includes('french6'), 'A♭7–G7 is not read as an Italian or French sixth');
 r = await an('Cmaj7 C°7 Cmaj7');
 check(r.ids.includes('ct-dim'), 'C°7 between Cmaj7s: common-tone diminished (any spelling of the °7)');
 r = await an('C Cmaj7 C7 F');
@@ -255,17 +324,15 @@ check((await free.$$('.upgrade')).length === 1 && (await free.textContent('.upgr
 await free.fill('#search', 'tritone');
 check(/more in Pro match/.test(await free.textContent('.upgrade')), 'search says how many Pro changes match');
 await free.fill('#search', '');
-await free.click('.tab[data-view="quiz"]');
-check(await free.isVisible('#pro-sheet') && !(await free.isVisible('#view-quiz')), 'Quiz opens the Pro sheet instead');
-await free.click('#pro-later');
-await free.click('.tab[data-view="changes"]');
+check(!(await free.isVisible('.tab[data-view="quiz"]')) && !(await free.isVisible('.tab[data-view="analyze"]')) && (await free.$$('.pro-mark')).length === 0,
+  'free: Quiz and Analyze hidden, no PRO tags');
+check(/Quiz and the Analyzer/.test(await free.textContent('.upgrade')), 'the upgrade row names the Pro features');
 await free.click('.item[data-id="authentic"]');
 await free.selectOption('#key-select', '0');
-await free.click('#voice-view [data-v="notes"]');
-check(await free.isVisible('#pro-sheet') && (await free.$$('#voices .staff')).length === 0, 'free: Notes opens the Pro sheet, no staff shown');
-await free.click('#pro-later');
+check(!(await free.isVisible('#voice-view')) && (await free.$$('#voices .staff')).length === 0, 'free: no Numbers | Notes switch, no staff shown');
+check(await free.evaluate(() => document.querySelector('#d-play').hidden), 'free: Play it yourself is hidden (Pro)');
 await free.selectOption('#key-select', '-1');
-await free.click('.tab[data-view="quiz"]');
+await free.click('.upgrade');
 check((await free.textContent('#pro-count')) === String(proIds.length), 'Pro sheet states the exact count');
 await free.click('#pro-later');
 await free.click('.upgrade');

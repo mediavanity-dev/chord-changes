@@ -1,7 +1,7 @@
 // One-time edits to the Capacitor iOS template that patch-capacitor-ios.cjs does not cover. Safe to run again.
 //  - the audio session plays through the ring/silent switch ("Hear it" is the point of a music app)
 //    and mixes with other apps' audio rather than stopping it
-//  - the web view's controller: registers AppPlugin (Pro purchase), no zoom, only vertical scrolling,
+//  - the web view's controller: registers AppPlugin (Pro purchase), pinch-zoom allowed, only vertical scrolling,
 //    background matched to the page
 // iPhone and iPad, all orientations (the template's defaults) are kept.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -35,7 +35,7 @@ edit('SceneDelegate.swift', (s) => {
   if (s.includes('AppViewController')) return s;
   must(s, 'window?.rootViewController = CAPBridgeViewController()', 'SceneDelegate.swift');
   return s.replace('window?.rootViewController = CAPBridgeViewController()', 'window?.rootViewController = AppViewController()') + `
-// The web view's controller: turns off zoom and matches the page's background (light or dark)
+// The web view's controller (pinch-zoom allowed, for reading) matches the page's background (light or dark)
 // so nothing flashes while it loads.
 class AppViewController: CAPBridgeViewController {
     private static let pageBackground = UIColor { traits in
@@ -50,9 +50,6 @@ class AppViewController: CAPBridgeViewController {
         webView?.isOpaque = false
         webView?.backgroundColor = AppViewController.pageBackground
         webView?.scrollView.backgroundColor = AppViewController.pageBackground
-        webView?.scrollView.minimumZoomScale = 1
-        webView?.scrollView.maximumZoomScale = 1
-        webView?.scrollView.bouncesZoom = false
         webView?.scrollView.alwaysBounceHorizontal = false
     }
 }

@@ -12,8 +12,8 @@
     m:      { name: 'minor', sym: 'm', rn: '', fam: 'min', tones: [[0, 0], [2, 3], [4, 7]] },
     dim:    { name: 'diminished', sym: '°', rn: '°', fam: 'dim', tones: [[0, 0], [2, 3], [4, 6]] },
     aug:    { name: 'augmented', sym: '+', rn: '+', fam: 'aug', tones: [[0, 0], [2, 4], [4, 8]] },
-    '6':    { name: 'major 6', sym: '6', rn: '6', fam: 'maj', tones: [[0, 0], [2, 4], [4, 7], [5, 9]] },
-    m6:     { name: 'minor 6', sym: 'm6', rn: '6', fam: 'min', tones: [[0, 0], [2, 3], [4, 7], [5, 9]] },
+    '6':    { name: 'major 6', sym: '6', rn: '(add6)', fam: 'maj', tones: [[0, 0], [2, 4], [4, 7], [5, 9]] },
+    m6:     { name: 'minor 6', sym: 'm6', rn: '(add6)', fam: 'min', tones: [[0, 0], [2, 3], [4, 7], [5, 9]] },
     '7':    { name: 'dominant 7', sym: '7', rn: '7', fam: 'dom', tones: [[0, 0], [2, 4], [4, 7], [6, 10]] },
     maj7:   { name: 'major 7', sym: 'maj7', rn: 'maj7', fam: 'maj', tones: [[0, 0], [2, 4], [4, 7], [6, 11]] },
     m7:     { name: 'minor 7', sym: 'm7', rn: '7', fam: 'min', tones: [[0, 0], [2, 3], [4, 7], [6, 10]] },
@@ -74,7 +74,8 @@
     const tones = q.tones.map(([steps, semis]) => {
       const p = (rpc + semis) % 12;
       let l = (rl + steps) % 7;
-      if (Math.abs(norm(p - NATURAL[l])) > limit) l = (l + (norm(p - NATURAL[l]) > 0 ? 1 : 6)) % 7;
+      // The root keeps its letter (vii°7 in G♯ minor is F𝄪°7, not G°7); only a triple accidental moves it.
+      if (Math.abs(norm(p - NATURAL[l])) > (steps ? limit : 2)) l = (l + (norm(p - NATURAL[l]) > 0 ? 1 : 6)) % 7;
       return { pc: p, name: noteName(l, p) };
     });
     const bass = chord.bass != null ? tones[chord.bass] : tones[0];
@@ -168,8 +169,11 @@
   function renderList() {
     const list = $('#list');
     list.textContent = '';
-    const q = state.query.trim().toLowerCase();
-    const match = (ch) => !q || [ch.name, ch.aka, ch.summary, ...ch.chords.map((c) => c.rn)].join(' ').toLowerCase().includes(q);
+    // Typed plainly, "V7-I", "iv6" and "bVII" find "V7–I", "iv⁶" and "♭VII"
+    const plain = (t) => t.toLowerCase().replace(/[–—]/g, '-').replace(/♭/g, 'b').replace(/♯/g, '#')
+      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉]/g, (d) => String('⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉'.indexOf(d) % 10));
+    const q = plain(state.query.trim());
+    const match = (ch) => !q || plain([ch.name, ch.aka, ch.summary, ...ch.chords.map((c) => c.rn)].join(' ')).includes(q);
     let shown = 0;
     for (const cat of CATEGORIES) {
       const items = CHANGES.filter((ch) => ch.cat === cat.id && usable(ch) && match(ch));
@@ -184,15 +188,15 @@
         shown++;
       }
     }
+    const hidden = state.pro ? 0 : CHANGES.filter((ch) => isProChange(ch) && match(ch)).length;
     if (!state.pro) {
-      const hidden = CHANGES.filter((ch) => isProChange(ch) && match(ch)).length;
       if (hidden) {
-        const up = el('button', 'upgrade', q ? `${hidden} more in Pro match` : `${hidden} more changes in Pro: substitutions, borrowed chords, augmented sixths, mediants, line clichés, modulations`);
+        const up = el('button', 'upgrade', q ? `${hidden} more in Pro match` : `${hidden} more changes in Pro: substitutions, borrowed chords, augmented sixths, mediants, line clichés, modulations. Plus sheet music, piano and guitar diagrams, the Quiz and the Analyzer`);
         up.addEventListener('click', openPro);
         list.append(up);
       }
     }
-    if (!shown && state.pro) list.append(el('p', 'empty', 'No changes match.'));
+    if (!shown && !hidden) list.append(el('p', 'empty', 'No changes match.'));
     if (!q) {
       const foot = el('p', 'list-foot');
       for (const [href, text] of [['https://apps.apple.com/app/id6840470261?action=write-review', 'Rate Chord Changes'], ['https://apps.apple.com/developer/id6834088122', 'Explore our other apps'], ['https://mediavanity-dev.github.io/chord-changes-support/', 'Help & privacy']]) {
@@ -201,7 +205,7 @@
       list.append(foot);
     }
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.view === state.view));
-    document.querySelectorAll('.pro-mark').forEach((m) => (m.hidden = state.pro));
+    $('.tabs').hidden = !state.pro;   // Quiz and Analyze are Pro: hidden in the free version, not locked
     $('#get-pro').hidden = state.pro;
   }
 
@@ -209,10 +213,10 @@
   function voicesFor(chords, tonic) {
     // The voicing the player uses, so what is shown is what is heard.
     const spelled = chords.map((c) => spell(c, tonic));
-    let prev = null, tend = null;
-    return spelled.map((s) => {
-      const v = voice(s.pcs, s.bassPc, prev, tend);
-      prev = v.upper; tend = tendencies(v.upper, s, tonic);
+    let prev = null, tend = null, prevBass = null;
+    return spelled.map((s, i) => {
+      const v = voice(s.pcs, s.bassPc, prev, tend, prevBass, tense(s, tonic));
+      prev = v.upper; prevBass = v.bass; tend = tendencies(v.upper, s, tonic, chords[i]);
       return { ...v, s };
     });
   }
@@ -225,7 +229,7 @@
     // With a key chosen, Pro can show the same voicing on the staff
     const keyed = state.keyIdx >= 0;
     const notes = keyed && state.pro && state.voiceView === 'notes';
-    $('#voice-view').hidden = !keyed;
+    $('#voice-view').hidden = !keyed || !state.pro;
     document.querySelectorAll('#voice-view button').forEach((b) => b.classList.toggle('on', b.dataset.v === (notes ? 'notes' : 'numbers')));
     $('#voices-note').textContent = notes
       ? 'The voicing you hear, on the treble and bass staves: one chord to a bar, accidentals against the key signature.'
@@ -290,6 +294,105 @@
     box.dataset.per = per;
     box.replaceChildren(...grids);
   }
+  // ── Play it yourself (Pro): guitar shapes or piano keyboards for the change, following the Sound choice.
+  const shapeCache = new Map();
+  function guitarShapes(ch, tonic = tonicFor(ch)) {
+    if (!state.pro || !window.Shapes) return null;
+    const k = ch.id + '@' + tonic;
+    if (!shapeCache.has(k)) shapeCache.set(k, Shapes.plan(ch.chords.map((c) => spell(c, tonic))));
+    return shapeCache.get(k);
+  }
+  // A chord box: strings upright (low E on the left), frets across, fingers in the dots, x for a string not played.
+  function guitarBox(sh) {
+    const fretted = sh.frets.filter((f) => f > 0);
+    const top = fretted.length && Math.max(...fretted) > 4 ? Math.min(...fretted) : 1;
+    const X = (s) => 9 + s * 10, Y = (f) => 16 + (f - top + 0.5) * 14;
+    let g = '';
+    for (let f = 0; f <= 4; f++) g += `<line class="gl" x1="9" x2="59" y1="${16 + f * 14}" y2="${16 + f * 14}"/>`;
+    for (let s = 0; s < 6; s++) g += `<line class="gl" x1="${X(s)}" x2="${X(s)}" y1="16" y2="72"/>`;
+    if (top === 1) g += '<line class="nut" x1="8" x2="60" y1="15.5" y2="15.5"/>';
+    else g += `<text class="gfr" x="66" y="${Y(top) + 3}">${top}</text>`;
+    // A barre: one finger on two or more strings at the same fret
+    const byFinger = {};
+    sh.frets.forEach((f, s) => { if (f > 0) (byFinger[sh.fingers[s] + '@' + f] ||= []).push(s); });
+    for (const [k, ss] of Object.entries(byFinger)) if (ss.length > 1) {
+      const f = +k.split('@')[1];
+      g += `<rect class="gdot" x="${X(Math.min(...ss)) - 4.5}" y="${Y(f) - 4.5}" width="${X(Math.max(...ss)) - X(Math.min(...ss)) + 9}" height="9" rx="4.5"/>`;
+    }
+    sh.frets.forEach((f, s) => {
+      if (f === null) g += `<text class="gx" x="${X(s)}" y="11">×</text>`;
+      else if (f === 0) g += `<circle class="go" cx="${X(s)}" cy="8" r="3"/>`;
+      else g += `<circle class="gdot" cx="${X(s)}" cy="${Y(f)}" r="4.6"/><text class="gf" x="${X(s)}" y="${Y(f) + 2.6}">${sh.fingers[s] || ''}</text>`;
+    });
+    return `<svg viewBox="0 0 72 76" aria-hidden="true">${g}</svg>`;
+  }
+  const BLACK = new Set([1, 3, 6, 8, 10]);
+  // A keyboard over a fixed range, with the left hand's bass and the right hand's notes marked and named.
+  function keyboard(v, lo, hi) {
+    const W = 12, whites = [];
+    for (let m = lo; m <= hi; m++) if (!BLACK.has(m % 12)) whites.push(m);
+    const xOf = (m) => (BLACK.has(m % 12) ? whites.indexOf(m - 1) * W + W - 3.5 : whites.indexOf(m) * W);
+    const name = (m) => v.s.notes[v.s.pcs.indexOf(m % 12)] || '';
+    const marks = [{ m: v.bass, h: 'lh' }, ...[...new Set(v.upper)].map((m) => ({ m, h: 'rh' }))];
+    let g = '';
+    whites.forEach((m, i) => { g += `<rect class="kw" x="${i * W + 0.5}" y="0.5" width="${W}" height="44"/>`; });
+    for (let m = lo; m <= hi; m++) if (BLACK.has(m % 12) && whites.includes(m - 1)) g += `<rect class="kb" x="${xOf(m)}" y="0.5" width="7" height="27" rx="1"/>`;
+    for (const { m, h } of marks) {
+      const b = BLACK.has(m % 12), cx = xOf(m) + (b ? 3.5 : W / 2 + 0.5);
+      g += `<circle class="${h}" cx="${cx}" cy="${b ? 21 : 37}" r="4.3"/><text class="kn" x="${cx}" y="57">${name(m)}</text>`;
+    }
+    return `<svg viewBox="0 0 ${whites.length * W + 1} 61" aria-hidden="true">${g}</svg>`;
+  }
+  function renderDiagrams(ch, tonic) {
+    const box = $('#d-play');
+    box.hidden = !state.pro;
+    if (!state.pro) return;
+    const guitar = state.sound === 'guitar';
+    document.querySelectorAll('#play-view button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.v === state.sound);
+      b.setAttribute('aria-pressed', b.dataset.v === state.sound);
+    });
+    const where = 'in ' + tonic + (ch.mode === 'minor' ? ' minor' : ' major') + (state.keyIdx < 0 ? ' (choose a key above for another)' : '');
+    $('#play-note').textContent = guitar
+      ? `Common shapes ${where}, chosen so your hand moves as little as possible from chord to chord. Numbers are fingers, × is a string not played. Tap a shape to hear it.`
+      : `The voicing you hear ${where}: the bass in your left hand, the other notes close together in your right, each moving to the nearest note of the next chord. Tap a keyboard to hear it.`;
+    const spelled = ch.chords.map((c) => spell(c, tonic));
+    const wrap = $('#diagrams');
+    wrap.className = guitar ? 'diagrams-g' : 'diagrams-p';
+    const items = [];
+    if (guitar) {
+      const shapes = guitarShapes(ch, tonic);
+      ch.chords.forEach((c, i) => {
+        const sh = shapes[i];
+        const b = el('button', 'dg');
+        b.dataset.i = i;
+        const frets = sh ? sh.frets.map((f) => (f === null ? '×' : f)).join(' ') : '';
+        b.setAttribute('aria-label', `${c.rn}, ${spelled[i].symbol}, frets ${frets} from the low E string. Play`);
+        b.append(el('span', 'dg-rn', c.rn), el('span', 'dg-sym', spelled[i].symbol));
+        if (sh) b.insertAdjacentHTML('beforeend', guitarBox(sh));
+        b.addEventListener('click', () => playChange(ch, [i]));
+        items.push(b);
+      });
+    } else {
+      const vs = voicesFor(ch.chords, tonic);
+      const low = Math.min(...vs.map((v) => v.bass)), high = Math.max(...vs.map((v) => Math.max(...v.upper)));
+      let lo = low; while (![0, 5].includes(lo % 12)) lo--;          // from a C or an F
+      let hi = high + 1; while (![4, 11].includes(hi % 12)) hi++;     // to an E or a B
+      vs.forEach((v, i) => {
+        const b = el('button', 'dp');
+        b.dataset.i = i;
+        b.setAttribute('aria-label', `${ch.chords[i].rn}, ${v.s.symbol}: left hand ${v.s.bassName}, right hand ${[...new Set(v.upper)].map((m) => v.s.notes[v.s.pcs.indexOf(m % 12)]).join(' ')}. Play`);
+        const lab = el('span', 'dp-lab');
+        lab.append(el('span', 'dg-rn', ch.chords[i].rn), el('span', 'dg-sym', v.s.symbol));
+        b.append(lab);
+        b.insertAdjacentHTML('beforeend', keyboard(v, lo, hi));
+        b.addEventListener('click', () => playChange(ch, [i]));
+        items.push(b);
+      });
+    }
+    wrap.replaceChildren(...items);
+  }
+
   let voicesWidth = 0;
   window.addEventListener('resize', () => {
     const box = $('#voices');
@@ -326,14 +429,23 @@
     const prog = $('#prog');
     prog.textContent = '';
     ch.chords.forEach((c, i) => {
-      if (i > 0) prog.append(el('span', 'motion', MOTION[(spelled[i].rootPc - spelled[i - 1].rootPc + 12) % 12]));
+      if (i > 0) {
+        const m = el(i === 1 ? 'button' : 'span', i === 1 ? 'motion term' : 'motion', MOTION[(spelled[i].rootPc - spelled[i - 1].rootPc + 12) % 12]);
+        if (i === 1) m.dataset.term = 'motion';
+        m.setAttribute('aria-label', 'root ' + m.textContent.replace('↑', 'up a').replace('↓', 'down a').replace('a tritone', 'tritone').replace('a same', 'same'));
+        prog.append(m);
+      }
       const b = el('button', 'chord');
       b.dataset.i = i;
       b.title = 'Play this chord';
+      b.setAttribute('aria-label', [c.rn, QUALITIES[c.q].name + (c.bass ? ', ' + ['', '1st', '2nd', '3rd'][c.bass] + ' inversion' : ''),
+        FUNCTIONS[c.fn] + ' function', showKey ? spelled[i].symbol + ', ' + spelled[i].notes.join(' ') : null, 'Play'].filter(Boolean).join(', '));
       // The layout lives on an inner span: older WebKit (iOS 16) mis-sizes a <button> that is itself a grid or
       // flex box, drawing its text below the card, over the page.
       const card = el('span', 'chord-in');
-      card.append(el('span', 'rn', c.rn), el('span', 'quality', QUALITIES[c.q].name));
+      // An inversion is said in words too, so a figure like iv⁶ is not read as an added 6th
+      const inv = c.bass ? ', ' + ['', '1st', '2nd', '3rd'][c.bass] + ' inversion' : '';
+      card.append(el('span', 'rn', c.rn), el('span', 'quality', QUALITIES[c.q].name + inv));
       if (showKey) card.append(el('span', 'sym', spelled[i].symbol), el('span', 'notes', spelled[i].notes.join(' ')));
       card.append(el('span', 'fn fn-' + c.fn, FUNCTIONS[c.fn]));
       if (c.bars && c.bars !== 1) card.append(el('span', 'bars', c.bars < 1 ? '½ bar' : c.bars + ' bars'));
@@ -344,6 +456,7 @@
 
     // How the voices move: one row per voice, top first, the bass last
     renderVoices(ch, tonic);
+    renderDiagrams(ch, tonic);
 
     // Sources
     const src = $('#sources');
@@ -430,19 +543,39 @@
   window.addEventListener('pagehide', () => { stop(); releaseAudio(true); });
   // ♭2̂ and ♭6̂ lean down (the Neapolitan's ♭2̂ falls to 7̂): -1 for those voices, else 0. The blue notes ♭3̂ and ♭7̂
   // and the sharps are left free, since jazz and blues guide tones move either way.
-  function tendencies(upper, s, tonic) {
+  // As taught, too: a chord's 7th resolves down by step (or is held), and so does 4̂ in a dominant; the 6th and 4th
+  // above the bass of a cadential six-four fall by step to the 5th and 3rd. Codes: -1 not upward, -2 down a step or
+  // held, -3 down a step, 1 up a step (a chord's own rise list, e.g. the Phrygian cadence's 4̂).
+  const degName = (name, tonic) => (name ? degreeOf(name, tonic).normalize('NFD').replace(/̂/g, '') : '');
+  function tendencies(upper, s, tonic, chord) {
     if (!s.notes || !tonic) return null;
+    const q = chord && QUALITIES[chord.q];
+    const seventh = q && q.tones.length >= 4 && q.tones[3][0] === 6 ? s.pcs[3] : -1;
+    const six4 = chord && chord.bass === 2 && q && q.tones.length === 3;
     return upper.map((m) => {
-      const name = s.notes[s.pcs.indexOf(m % 12)];
-      const d = name ? degreeOf(name, tonic).normalize('NFD').replace(/̂/g, '') : '';
+      const pc = m % 12, d = degName(s.notes[s.pcs.indexOf(pc)], tonic);
+      if (six4 && (pc === s.pcs[0] || pc === s.pcs[1])) return -3;
+      if (chord?.rise?.includes(d) && m === Math.max(...upper.filter((x) => x % 12 === pc))) return 1;   // its highest voice
+      if (pc === seventh || (d === '4' && chord && chord.fn === 'D')) return -2;
       return d === '♭2' || d === '♭6' ? -1 : 0;
     });
   }
-  function voice(pcs, bassPc, prev, tend) {
+  // Notes not to double: the tendency tones ♭2̂ ♭6̂ 7̂ and the raised notes
+  const TENSE = new Set(['♭2', '♭6', '7', '♯1', '♯2', '♯4', '♯5']);
+  const tense = (s, tonic) => (tonic && s.notes ? new Set(s.pcs.filter((pc, i) => TENSE.has(degName(s.notes[i], tonic)))) : new Set());
+  const bassOf = (bassPc) => { const b = 36 + bassPc; return b > 45 ? b - 12 : b; };
+  function voice(pcs, bassPc, prev, tend, prevBass, avoid = new Set()) {
+    const bass = bassOf(bassPc);
     // Upper voices: chord tones (root dropped when there are 4+ tones and the root is in the bass),
     // in close position between E3 and A4, choosing the inversion nearest the previous voicing.
     let tones = [...pcs];
     if (tones.length >= 4 && tones[0] === bassPc) tones = tones.slice(1);
+    // A triad whose bass is a tendency tone (iv⁶'s ♭6̂, It⁺⁶'s ♭6̂) doubles another note: its root, or else the
+    // first one that is free (1̂ in the It⁺⁶)
+    if (tones.length === 3 && avoid.has(bassPc)) {
+      const dbl = [pcs[0], ...pcs].find((pc) => pc !== bassPc && !avoid.has(pc));
+      if (dbl != null) tones = tones.map((pc) => (pc === bassPc ? dbl : pc));
+    }
     const options = [];
     for (let k = 0; k < tones.length; k++) {
       const order = tones.slice(k).concat(tones.slice(0, k));
@@ -465,16 +598,38 @@
       const required = pcs.filter((pc) => pc !== bassPc && pc !== fifth);
       if (required.length <= n) {
         const pool = [];
-        for (let m = 52; m <= 74; m++) if (pcs.includes(m % 12)) pool.push(m);
+        for (let m = 50; m <= 74; m++) if (pcs.includes(m % 12)) pool.push(m);   // down to D3 when a voice needs it
         const cost = (v) => {
           let c = 0;
           v.forEach((m, i) => {
             const p = prev[i], move = Math.abs(m - p);
             c += move;
-            const pulled = !pcs.includes(p % 12) && (pcs.includes((p + 1) % 12) || pcs.includes((p + 11) % 12));
+            const t = tend && tend[i];
+            // A note a half step from the new chord moves to it, unless it has its own way to go (a 7th, a six-four)
+            const pulled = !t && !pcs.includes(p % 12) && (pcs.includes((p + 1) % 12) || pcs.includes((p + 11) % 12));
             if (pulled && move !== 1) c += 3;
-            if (tend && tend[i] < 0 && m - p === 1) c += 3;   // ♭2̂ does not rise to 2̂
+            if (t === -1 && m > p) c += 3;                                    // ♭2̂ and ♭6̂ lean down
+            if (t === -2 && !(p - m >= 0 && p - m <= 2)) c += 4;              // a 7th falls by step or is held
+            if (t === 1 && !(m - p >= 1 && m - p <= 2)) c += 4;               // a note the change says rises (rise in changes.js)
+            if (t === -3 && !(p - m >= 1 && p - m <= 2)) c += 4;              // the six-four's 6th and 4th fall
           });
+          // No parallel perfect 5ths or octaves between any two voices, the bass included
+          if (prevBass != null) {
+            const A = [...prev, prevBass], B = [...v, bass];
+            for (let x = 0; x < A.length; x++) for (let y = x + 1; y < A.length; y++) {
+              if (A[x] === B[x] && A[y] === B[y]) continue;
+              const i1 = (((A[x] - A[y]) % 12) + 12) % 12, i2 = (((B[x] - B[y]) % 12) + 12) % 12;
+              if ((i1 === 7 && i2 === 7) || (i1 === 0 && i2 === 0 && A[x] !== A[y] && B[x] !== B[y])) c += 14;
+            }
+          }
+          v.forEach((m) => { if (m < 52) c += 52 - m; });
+          // Outer voices prefer contrary motion
+          if (prevBass != null) {
+            const top = Math.max(...v) - Math.max(...prev), low = bass - prevBass;
+            if (top && low && Math.sign(top) === Math.sign(low)) c += 1;
+          }
+          // Tendency tones are not doubled, the bass included
+          for (const pc of avoid) if (v.filter((m) => m % 12 === pc).length + (bassPc === pc ? 1 : 0) > 1) c += 4;
           const have = new Set(v.map((m) => m % 12));
           if (required.some((pc) => !have.has(pc))) return Infinity;
           pcs.forEach((pc) => { if (!have.has(pc)) c += pc === bassPc ? 0.5 : 1.5; });
@@ -484,7 +639,7 @@
           const third = v.map((m, i) => i).filter((i) => v[i] % 12 === pcs[1]);
           const dom = pcs.length >= 4 && (pcs[3] - pcs[0] + 12) % 12 === 10;
           if ((pcs[1] - pcs[0] + 12) % 12 === 4 && third.length > 1 && (dom || !third.every((i) => Math.abs(v[i] - prev[i]) === 1))) c += 3;
-          for (let i = 1; i < n; i++) if (v[i] === v[i - 1]) c += 0.5;
+          for (let i = 1; i < n; i++) if (v[i] === v[i - 1]) c += 1;
           return c;
         };
         const pick = (from, v) => {
@@ -501,10 +656,10 @@
     }
     // First chord, or a change in the number of voices: close position between E3 and A4, the inversion nearest
     // the previous chord.
-    const score = (v) => prev ? v.reduce((s, m) => s + Math.min(...prev.map((p) => Math.abs(p - m))), 0) : centre(v);
+    const score = (v) => prev ? v.reduce((s, m) => s + Math.min(...prev.map((p) => Math.abs(p - m))), 0)
+      : centre(v) + Math.max(0, Math.max(...v) - Math.min(...v) - 12);   // and within an octave
     options.sort((a, b) => score(a) - score(b) || centre(a) - centre(b));
     if (best) options.unshift(best.v);
-    let bass = 36 + bassPc; if (bass > 45) bass -= 12;
     return { bass, upper: options[0] };
   }
   function note(midi, t, dur, gainVal) {
@@ -640,7 +795,10 @@
     const upper = [...new Set(v.upper)].filter((m) => m !== bass);
     const notes = [bass, ...upper];
     if (notes.length < 6 && bass + 12 < Math.min(...upper) && !upper.includes(bass + 12)) notes.push(bass + 12);
-    notes.sort((x, y) => x - y);
+    strumNotes(notes, t, dur);
+  }
+  function strumNotes(notes, t, dur) {
+    notes = [...notes].sort((x, y) => x - y);
     const lvl = 0.2 * Math.sqrt(4 / notes.length);
     notes.forEach((m, i) => {
       const at = t + i * 0.018 + Math.random() * 0.005;
@@ -661,8 +819,8 @@
     $('#play').textContent = '▶ Hear it'; $('#play').dataset.playing = '';
     $('#compare').textContent = 'Compare'; $('#compare').dataset.playing = '';
     $('#now').hidden = true;
-    $('#an-play').textContent = '▶ Hear it';
-    $('#quiz-play').dataset.playing = '';
+    $('#an-play').textContent = '▶ Hear it'; $('#an-play').dataset.playing = '';
+    $('#quiz-play').dataset.playing = ''; $('#quiz-play').textContent = '▶ Listen';
     if (ctx) releaseAudio(false);
   }
   // segments: [{ chords, tonic, beat, onStep(i) }], separated by a short gap. Returns nothing; calls done at the end.
@@ -672,12 +830,14 @@
     let t = a.currentTime + 0.05, ms = 50;
     segments.forEach((seg, si) => {
       if (si > 0) { t += 0.6; ms += 600; }
-      let prev = null, tend = null;
+      let prev = null, tend = null, prevBass = null;
       seg.chords.forEach((c, i) => {
         const s = c.pcs ? c : spell(c, seg.tonic);
-        const v = voice(s.pcs, s.bassPc, prev, tend); prev = v.upper; tend = tendencies(v.upper, s, seg.tonic);
+        const v = voice(s.pcs, s.bassPc, prev, tend, prevBass, tense(s, seg.tonic));
+        prev = v.upper; prevBass = v.bass; tend = tendencies(v.upper, s, seg.tonic, c.pcs ? null : c);
         const dur = seg.beat * (seg.single ? 1.4 : (c.bars || 1));
-        chordAt(v, t, dur);
+        // Pro with the guitar sound: the shapes drawn under "Play it yourself", as fretted
+        if (state.sound === 'guitar' && seg.shapes?.[i]) strumNotes(seg.shapes[i].midi, t, dur); else chordAt(v, t, dur);
         if (seg.onStep) timers.push(setTimeout(() => seg.onStep(i), ms));
         t += dur; ms += dur * 1000;
       });
@@ -687,11 +847,13 @@
   const beatFor = (n) => (n > 8 ? 0.75 : 1.05);
   const markChord = (i) => {
     clearMarks();
-    document.querySelectorAll(`#prog .chord[data-i="${i}"], #voices [data-i="${i}"]`).forEach((x) => x.classList.add('playing'));
+    document.querySelectorAll(`#prog .chord[data-i="${i}"], #voices [data-i="${i}"], #diagrams [data-i="${i}"]`).forEach((x) => x.classList.add('playing'));
   };
   function playChange(ch, only) {
     const chords = only ? only.map((i) => ch.chords[i]) : ch.chords;
-    playSegments([{ chords, tonic: tonicFor(ch), beat: beatFor(ch.chords.length), single: !!only,
+    const all = guitarShapes(ch);
+    const shapes = all && (only ? only.map((i) => all[i]) : all);
+    playSegments([{ chords, tonic: tonicFor(ch), beat: beatFor(ch.chords.length), single: !!only, shapes,
       onStep: (i) => markChord(only ? only[i] : i) }]);
     if (!only) { $('#play').textContent = '■ Stop'; $('#play').dataset.playing = '1'; }
   }
@@ -702,7 +864,7 @@
     const now = $('#now');
     playSegments([
       { chords: plain, tonic: tonicFor(ch), beat: beatFor(plain.length), onStep: () => { clearMarks(); now.hidden = false; now.textContent = 'Plain: ' + label; } },
-      { chords: ch.chords, tonic: tonicFor(ch), beat: beatFor(ch.chords.length), onStep: (i) => { markChord(i); now.textContent = 'The change: ' + ch.aka; } },
+      { chords: ch.chords, tonic: tonicFor(ch), beat: beatFor(ch.chords.length), shapes: guitarShapes(ch), onStep: (i) => { markChord(i); now.textContent = 'The change: ' + ch.aka; } },
     ]);
     $('#compare').textContent = '■ Stop'; $('#compare').dataset.playing = '1';
   }
@@ -727,6 +889,7 @@
     if (answer.chords[0].deg !== '1') segs.push({ chords: [{ deg: '1', q: answer.mode === 'minor' ? 'm' : '' }], tonic, beat: 0.9 });
     segs.push({ chords: answer.chords, tonic, beat: beatFor(answer.chords.length) });
     playSegments(segs);
+    $('#quiz-play').textContent = '■ Stop'; $('#quiz-play').dataset.playing = '1';
   }
   function renderQuiz() {
     const pool = $('#quiz-pool');
@@ -791,15 +954,25 @@
     const acc = d.replace(/\d.*/, '');
     const fam = QUALITIES[chord.q].fam;
     const num = ['min', 'dim', 'hdim'].includes(fam) ? ROMAN[n - 1].toLowerCase() : ROMAN[n - 1];
-    return acc + num + QUALITIES[chord.q].rn;
+    // A slash bass that is a chord tone becomes an inversion figure: C/E is I⁶, G7/B is V⁶₅
+    const tones = QUALITIES[chord.q].tones, inv = tones.findIndex(([, semi]) => (chord.rootPc + semi) % 12 === chord.bassPc);
+    let rn = QUALITIES[chord.q].rn;
+    if (inv > 0 && tones.length === 3) rn += ['', '⁶', '⁶₄'][inv];
+    else if (inv > 0 && tones.length === 4 && /7$/.test(rn)) rn = rn.slice(0, -1) + ['', '⁶₅', '⁴₃', '⁴₂'][inv];
+    return acc + num + rn;
   }
   const DIATONIC = {
     major: { 0: ['maj'], 2: ['min'], 4: ['min'], 5: ['maj'], 7: ['maj', 'dom', 'sus'], 9: ['min'], 11: ['dim', 'hdim'] },
     minor: { 0: ['min'], 2: ['dim', 'hdim'], 3: ['maj'], 5: ['min'], 7: ['maj', 'dom', 'min', 'sus'], 8: ['maj'], 10: ['maj', 'dom'] },
   };
   // Chord types that define a change must be written as such (a plain D7 isn't an augmented dominant)
-  const DISTINCT = new Set(['7#5', '7sus4', 'aug', 'mMaj7', 'm6', '6']);
+  // The Italian and French sixths can't be typed (a dominant 7th on ♭6̂ reads as the German sixth).
+  const DISTINCT = new Set(['7#5', '7sus4', 'aug', 'mMaj7', 'm6', '6', 'It6', 'Fr6']);
   function fits(entryChord, input) {
+    // An inversion in the catalog (iv⁶, I⁶₄) needs that note in the bass
+    if (entryChord.bass != null && QUALITIES[entryChord.q].tones[entryChord.bass][1] !== (input.bassPc - input.rootPc + 12) % 12) return false;
+    // A tonic written i6 or I6 (as the minor ii–V–i ends) also matches a plain or seventh tonic
+    if (entryChord.deg === '1' && (entryChord.q === 'm6' || entryChord.q === '6') && QUALITIES[input.q].fam === QUALITIES[entryChord.q].fam) return true;
     if (DISTINCT.has(entryChord.q)) return input.q === entryChord.q;
     const ef = QUALITIES[entryChord.q].fam, inFam = QUALITIES[input.q].fam;
     return ef === inFam || (entryChord.q === '' && inFam === 'dom');
@@ -831,10 +1004,29 @@
     for (const mode of ['major', 'minor']) keysFor(mode).forEach((name, i) => candidates.push({ mode, i, name, pc: parseNote(name).pc }));
     const scored = (keyChoice === 'detect' ? candidates : candidates.filter((k) => `${k.mode}:${k.i}` === keyChoice)).map((k) => {
       const matches = findChanges(chords, k.pc, k.mode);
-      const covered = new Set(matches.flatMap((m) => Array.from({ length: m.end - m.start + 1 }, (_, j) => m.start + j)));
-      const dia = chords.filter((c) => (DIATONIC[k.mode][(c.rootPc - k.pc + 12) % 12] || []).includes(QUALITIES[c.q].fam)).length;
-      const ends = [chords[0], chords[chords.length - 1]].filter((c) => (c.rootPc - k.pc + 12) % 12 === 0).length;
-      return { k, matches, score: covered.size * 3 + dia + ends * 2 };
+      // Evidence for a key: chords that belong to it (2 each); chords outside it that a change explains, as a
+      // secondary dominant or a borrowed chord (2 each inside a change of three or more chords, 1 in a two-chord
+      // cadence); a little for chords inside any change (0.5); the tonic first (3: loops start at home) or last (2);
+      // and every chord in the key (2). Diatonic chords alone form some change in almost any key, so coverage of
+      // them counts little; this keeps a borrowed-chord cadence from outweighing a pop loop's plain fit.
+      // In the key: the right family on that degree, and a major 7th only where the scale has one (I and IV; ♭III and
+      // ♭VI in minor), so Cmaj7 is not V in F
+      const MAJ7 = k.mode === 'major' ? [0, 5] : [3, 8];
+      const isDia = (c) => { const off = (c.rootPc - k.pc + 12) % 12;
+        return (DIATONIC[k.mode][off] || []).includes(QUALITIES[c.q].fam) && (c.q !== 'maj7' || MAJ7.includes(off)); };
+      // In a major key the blues' I7 and IV7 half belong
+      const blue = (c) => k.mode === 'major' && !isDia(c) && QUALITIES[c.q].fam === 'dom' && [0, 5].includes((c.rootPc - k.pc + 12) % 12);
+      const expl = new Array(chords.length).fill(0), inside = new Array(chords.length).fill(0);
+      for (const m of matches) for (let j = m.start; j <= m.end; j++) {
+        inside[j] = 0.5;
+        if (!isDia(chords[j])) expl[j] = Math.max(expl[j], blue(chords[j]) ? 1 : m.end - m.start >= 2 ? 2 : 1);
+      }
+      const dia = chords.filter(isDia).length + chords.filter(blue).length / 2;
+      const home = (c) => (c.rootPc - k.pc + 12) % 12 === 0 && isDia(c);
+      const ends = (home(chords[0]) ? 3 : 0) + (chords.length > 1 && home(chords[chords.length - 1]) ? 2 : 0);
+      const sum = (a) => a.reduce((x, y) => x + y, 0);
+      const outside = chords.length - dia > chords.length / 2 ? chords.length : 0;
+      return { k, matches, score: dia * 2 + sum(expl) + sum(inside) + ends + (dia === chords.length ? 2 : 0) - outside };
     });
     const best = scored.reduce((a, b) => (b.score > a.score ? b : a));
     return { chords, unknown, key: best.k, matches: best.matches, romans: chords.map((c) => romanOf(c, best.k.name)) };
@@ -924,9 +1116,12 @@
   function openPro() {
     stop(); hideTerm();
     renderPro();
+    proOpener = document.activeElement;
     $('#pro-sheet').hidden = false;
+    (state.pro ? $('#pro-done') : $('#pro-buy')).focus();
   }
-  const closePro = () => { $('#pro-sheet').hidden = true; };
+  let proOpener = null;
+  const closePro = () => { $('#pro-sheet').hidden = true; proOpener?.focus?.(); proOpener = null; };
   function renderPro(message) {
     const owned = state.pro;
     $('#pro-offer').hidden = owned;
@@ -977,7 +1172,13 @@
   }));
   $('#key-select').addEventListener('change', (e) => { stop(); state.keyIdx = +e.target.value; persist(); renderDetail(); });
   $('#sound-select').value = state.sound;
-  $('#sound-select').addEventListener('change', (e) => { stop(); state.sound = e.target.value === 'guitar' ? 'guitar' : 'piano'; persist(); });
+  const setSound = (v) => {
+    stop(); state.sound = v === 'guitar' ? 'guitar' : 'piano'; persist();
+    $('#sound-select').value = state.sound;
+    const ch = current(); if (ch && state.pro) renderDiagrams(ch, tonicFor(ch));
+  };
+  $('#sound-select').addEventListener('change', (e) => setSound(e.target.value));
+  document.querySelectorAll('#play-view button').forEach((b) => b.addEventListener('click', () => setSound(b.dataset.v)));
   $('#play').addEventListener('click', () => ($('#play').dataset.playing ? stop() : playChange(current())));
   $('#compare').addEventListener('click', () => ($('#compare').dataset.playing ? stop() : playCompare(current())));
   $('#back').addEventListener('click', () => (history.state?.detail ? history.back() : closeMain()));
@@ -988,17 +1189,18 @@
   $('#pro-later').addEventListener('click', closePro);
   $('#pro-done').addEventListener('click', closePro);
   $('#pro-sheet').addEventListener('click', (e) => { if (e.target.id === 'pro-sheet') closePro(); });
-  $('#quiz-play').addEventListener('click', playQuestion);
+  $('#quiz-play').addEventListener('click', () => ($('#quiz-play').dataset.playing ? stop() : playQuestion()));
   $('#quiz-next').addEventListener('click', () => { newQuestion(); renderQuiz(); playQuestion(); });
   $('#quiz-open').addEventListener('click', () => select(quiz.q.answer.id, true));
   $('#quiz-pool').addEventListener('change', (e) => { state.quizPool = e.target.value; newQuestion(); renderQuiz(); });
   $('#an-input').addEventListener('input', renderAnalyze);
   $('#an-key').addEventListener('change', renderAnalyze);
   $('#an-play').addEventListener('click', () => {
+    if ($('#an-play').dataset.playing) { stop(); return; }
     const chords = $('#an-result')._chords;
     if (!chords?.length) return;
     playSegments([{ chords, beat: beatFor(chords.length), onStep: (i) => markRange(i, i) }]);
-    $('#an-play').textContent = '■ Stop';
+    $('#an-play').textContent = '■ Stop'; $('#an-play').dataset.playing = '1';
   });
   document.addEventListener('click', (e) => {
     const t = e.target.closest('.term[data-term]');
@@ -1020,5 +1222,5 @@
   setView('changes', false);
 
   // For the smoke test
-  window.__cc = { spell, degreeOf, parseChord, analyze, select, setView, MAJOR_KEYS, MINOR_KEYS, QUALITIES, state, voicesFor, quiz, renderString, CHORD_HELP };
+  window.__cc = { spell, degreeOf, tendencies, voice, parseChord, analyze, select, setView, MAJOR_KEYS, MINOR_KEYS, QUALITIES, state, voicesFor, quiz, renderString, CHORD_HELP };
 })();

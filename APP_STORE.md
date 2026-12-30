@@ -79,13 +79,19 @@ from `../_AppStoreData/`.
   175 regions; 500 one-time codes (Apple's minimum batch) expiring 2027-05-31, CSV from the Download link there.
   Redeem at https://apps.apple.com/redeem?ctx=offercodes&id=6840470261&code=CODE or App Store > account > Redeem Gift
   Card or Code. No app change needed: AppPlugin's Transaction.updates / currentEntitlements turn Pro on.
+- 1.5 (2026-12-29, from the user's QC notes and two reviewer agents): Pro "Play it yourself" (piano keyboards or guitar
+  shapes per change, following the Sound choice; src/shapes.js plans the least hand movement); voicing engine follows
+  the texts (7ths and dominant 4̂ fall, six-four falls, no parallel 5ths/8ves, no doubled tendency tones; smoke checks
+  every key); Analyzer key scoring, inversion figures and matching fixed; added sixths written (add6); cards name
+  inversions; root-motion glossary entry; free version hides Quiz/Analyze/Notes instead of PRO tags; pinch-zoom on.
+  Pro description to become "All 71 changes, sheet music, diagrams, Quiz, Analyzer" (53 of 55 characters).
 - Submitted 2026-11-28 as 1.0 (build 3); removed from review 2026-11-29, renamed to 1.1 (allowed before the first
   release) and resubmitted with build 6 (guitar sound, chord-typing guide, silent-switch fix) and Pro. Automatic release.
 - The guitar is synthesized (Karplus-Strong string, body resonances and room as a convolver); its tuning is checked by
   the smoke test. Phone control row is tight at 375 points: Hear it, Compare, key menu, sound menu.
 - The listing upload stops with "No data" until the App Review contact is saved on the version page; after that,
   `gh workflow run store-listing.yml -f screenshots_only=true` uploads the screenshots.
-- Next version: bump MARKETING_VERSION (twice in project.pbxproj, now 1.1) before the next upload; the 1.1 train closes on approval.
+- Next version: bump MARKETING_VERSION (twice in project.pbxproj, now 1.5) before the next upload; a train closes on approval.
 
 ## Store listing
 
