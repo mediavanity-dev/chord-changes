@@ -1,4 +1,3 @@
-- Sheet music (Pro): pick a key, then tap Notes beside How the voices move to see each change on the staff, exactly as it plays.
-- How the voices move: each row is now one voice you can follow across, and long progressions like the jazz blues wrap instead of hiding columns.
-- Clearer voice leading throughout, for example the Neapolitan's flat 2 falling to the leading tone.
-- Fixed overlapping labels in the half-step and truck driver's modulations.
+- Pro: piano keyboards or guitar chord shapes for every change, in any key.
+- Voices move as taught: no parallel fifths or octaves, tendency tones resolve.
+- The Analyzer reads keys and inversions better.
