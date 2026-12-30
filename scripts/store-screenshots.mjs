@@ -3,6 +3,8 @@
 //   iPhone 6.3" 1206×2622 (402×874 points at 3×) and iPad 13" 2064×2752 (1032×1376 points at 2×),
 // plus fastlane/review/contact-sheet-*.png to look at them all at once.
 //   npm run build && node scripts/store-screenshots.mjs
+// With --play: Google Play phone screenshots instead, 1080×2400 (360×800 points at 3×) in a plain phone frame, to
+// fastlane/metadata/android/en-US/images/phoneScreenshots (the App Store set is left alone).
 // Look at every image before uploading. Captions must match the build: Pro features say "with Pro".
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
@@ -13,12 +15,13 @@ import sharp from 'sharp';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const www = join(root, 'www');
-const outDir = join(root, 'fastlane', 'screenshots', 'en-US');
+const PLAY = process.argv.includes('--play');
+const outDir = PLAY ? join(root, 'fastlane', 'metadata', 'android', 'en-US', 'images', 'phoneScreenshots') : join(root, 'fastlane', 'screenshots', 'en-US');
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 mkdirSync(join(root, 'fastlane', 'review'), { recursive: true });
 
-const DEVICES = {
+const DEVICES = PLAY ? { Play: { w: 360, h: 800, dpr: 3, s: 0.76, capTop: 42, devTop: 182, pad: 20, h1: 27, sub: 14, r: 26, bezel: 6, mobile: true } } : {
   iPhone: { w: 402, h: 874, dpr: 3, s: 0.75, capTop: 46, devTop: 214, pad: 22, h1: 29, sub: 15, r: 42, bezel: 7, mobile: true },
   iPad: { w: 1032, h: 1376, dpr: 2, s: 0.78, capTop: 64, devTop: 236, pad: 60, h1: 46, sub: 21, r: 34, bezel: 10, mobile: false },
 };
@@ -29,13 +32,15 @@ const SCENES = [
     run: `${wait} __cc.select('backdoor', true); await wait(150); const k = document.querySelector('#key-select'); k.value = '0'; k.dispatchEvent(new Event('change')); await wait(150);` },
   { file: '2-voices', h: 'See the notes <em>resolve</em>', p: 'Every chord in scale degrees, half steps highlighted',
     run: `${wait} __cc.select('ii-v-i', true); await wait(150); document.querySelector('#play').click(); await wait(1400); const h = document.querySelector('#voices').previousElementSibling.previousElementSibling; const det = document.querySelector('#detail'); const y = h.getBoundingClientRect().top - 16; if (det.scrollHeight > det.clientHeight) det.scrollTop += y; else window.scrollTo(0, window.scrollY + y);` },
-  { file: '3-compare', h: 'Hear <em>what the change adds</em>', p: 'Compare plays the plain version, then the change',
+  { file: '3-play', h: 'Play it on <em>piano or guitar</em>', p: 'Keyboards and chord shapes for every change. With Pro',
+    run: `${wait} __cc.select('andalusian', true); await wait(150); const k = document.querySelector('#key-select'); k.value = '9'; k.dispatchEvent(new Event('change')); const so = document.querySelector('#sound-select'); so.value = 'guitar'; so.dispatchEvent(new Event('change')); await wait(150); const h = document.querySelector('#d-play'); const det = document.querySelector('#detail'); const y = h.getBoundingClientRect().top - 16; if (det.scrollHeight > det.clientHeight) det.scrollTop += y; else window.scrollTo(0, window.scrollY + y);` },
+  { file: '4-compare', h: 'Hear <em>what the change adds</em>', p: 'Compare plays the plain version, then the change',
     run: `${wait} __cc.select('deceptive', true); await wait(150); document.querySelector('#compare').click(); await wait(3300);` },
-  { file: '4-library', h: 'From cadences to <em>Coltrane</em>', p: '44 changes free, 27 more with Pro',
+  { file: '5-library', h: 'From cadences to <em>Coltrane</em>', p: '44 changes free, 27 more with Pro',
     run: `${wait} await wait(100);` },
-  { file: '5-quiz', h: 'Train <em>your ear</em>', p: 'Name the change by ear, in any key. With Pro',
+  { file: '6-quiz', h: 'Train <em>your ear</em>', p: 'Name the change by ear, in any key. With Pro',
     run: `${wait} __cc.setView('quiz', true); await wait(150); const name = __cc.quiz.q.answer.name; [...document.querySelectorAll('#quiz-choices .choice')].find((b) => b.textContent === name).click(); await wait(150);` },
-  { file: '6-analyze', h: 'Find the changes <em>in any song</em>', p: 'Type the chords: key, numerals and changes. With Pro',
+  { file: '7-analyze', h: 'Find the changes <em>in any song</em>', p: 'Type the chords: key, numerals and changes. With Pro',
     run: `${wait} __cc.setView('analyze', true); await wait(150); document.querySelector('#an-examples .term').click(); await wait(150); document.activeElement.blur();` },
 ];
 
