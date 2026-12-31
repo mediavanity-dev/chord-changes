@@ -6,6 +6,10 @@
 // In a plain browser everything is on (?free previews the free version); only the native app asks StoreKit.
 
 (() => {
+  // Store and account words: the same code runs in the iPhone and Android apps.
+  const ANDROID = globalThis.Capacitor?.getPlatform?.() === 'android';
+  const STORE = ANDROID ? 'Google Play' : 'the App Store', ACCOUNT = ANDROID ? 'Google account' : 'Apple ID';
+
   // ── Chord qualities: each tone is [letter steps above the root, semitones above the root]
   const QUALITIES = {
     '':     { name: 'major', sym: '', rn: '', fam: 'maj', tones: [[0, 0], [2, 4], [4, 7]] },
@@ -199,7 +203,7 @@
     if (!shown && !hidden) list.append(el('p', 'empty', 'No changes match.'));
     if (!q) {
       const foot = el('p', 'list-foot');
-      for (const [href, text] of [['https://apps.apple.com/app/id6840470261?action=write-review', 'Rate Chord Changes'], ['https://apps.apple.com/developer/id6834088122', 'Explore our other apps'], ['https://mediavanity-dev.github.io/chord-changes-support/', 'Help & privacy']]) {
+      for (const [href, text] of [[ANDROID ? 'https://play.google.com/store/apps/details?id=com.mediavanity.chordchanges' : 'https://apps.apple.com/app/id6840470261?action=write-review', 'Rate Chord Changes'], ...(ANDROID ? [] : [['https://apps.apple.com/developer/id6834088122', 'Explore our other apps']]), ['https://mediavanity-dev.github.io/chord-changes-support/', 'Help & privacy']]) {
         const a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; foot.append(a);
       }
       list.append(foot);
@@ -1113,6 +1117,7 @@
   const markRange = (a, b) => { clearMarks(); for (let i = a; i <= b; i++) document.querySelector(`#an-chords [data-i="${i}"]`)?.classList.add('playing'); };
 
   // ── Pro
+  if (ANDROID) { $('#pro-once').textContent = 'A one-time purchase, no subscription.'; $('#pro-account').textContent = ACCOUNT; } // Play doesn't share purchases with a family
   function openPro() {
     stop(); hideTerm();
     renderPro();
@@ -1147,7 +1152,7 @@
     const b = $('#pro-buy');
     if (!window.ChordStore) { window.setPro(true); renderPro(); return; } // browser: preview only
     b.disabled = true;
-    b.textContent = 'Connecting to the App Store…';
+    b.textContent = `Connecting to ${STORE}…`;
     const r = await window.ChordStore.buy((s) => { if (s === 'found') b.textContent = 'Opening the purchase sheet…'; });
     if (r.pro) renderPro();
     else if (r.cancelled) renderPro();
@@ -1160,7 +1165,7 @@
     $('#pro-msg').hidden = false;
     $('#pro-msg').textContent = 'Checking your purchases…';
     const r = await window.ChordStore.restore();
-    renderPro(r.pro ? null : r.error ? `Couldn't reach the App Store. (${r.error})` : 'No Pro purchase was found for this Apple ID.');
+    renderPro(r.pro ? null : r.error ? `Couldn't reach ${STORE}. (${r.error})` : `No Pro purchase was found for this ${ACCOUNT}.`);
   }
 
   // ── Wiring
